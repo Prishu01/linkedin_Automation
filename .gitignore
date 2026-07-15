@@ -1,0 +1,42 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Virtual Environment
+.venv/
+
+# Environment Variables
+.env
+
+# VS Code
+.vscode/
+
+# JetBrains
+.idea/
+
+# macOS
+.DS_Store
+
+# Logs
+*.log
+
+# Pytest
+.pytest_cache/
+
+# Coverage
+.coverage
+htmlcov/
+
+# Local configuration and dynamic assets
+backend/.env
+backend/app/static/banner_*.png
+backend/app/static/upload_*.png
+backend/app/static/upload_*.*
+backend/app/static/*.png
+backend/app/static/*.jpg
+backend/app/static/*.jpeg
+
+# Local database
+backend/app.db
+*.db
