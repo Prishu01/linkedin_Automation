@@ -107,6 +107,9 @@ class PostService:
             post.status = "POSTED"
             self.post_repo.update(post)
 
+            # Initialize mock analytics metrics immediately upon publish
+            self.analytics_repo.get_or_create_for_post(post.id)
+
             # Log success
             self.log_repo.create(Log(post_id=post.id, status="POST_SUCCESS"))
 

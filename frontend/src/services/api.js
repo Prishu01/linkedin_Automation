@@ -83,6 +83,14 @@ export const authService = {
     user.linkedin_token = linkedinToken;
     localStorage.setItem("user", JSON.stringify(user));
     return response.data;
+  },
+  forgotPassword: async (email) => {
+    const response = await api.post("/auth/forgot-password", { email });
+    return response.data;
+  },
+  resetPassword: async (token, newPassword) => {
+    const response = await api.post("/auth/reset-password", { token, new_password: newPassword });
+    return response.data;
   }
 };
 

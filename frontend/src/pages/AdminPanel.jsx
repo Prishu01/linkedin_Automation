@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { adminService } from "../services/api";
-import { Shield, Users, Terminal, RefreshCw, Trash2, CheckCircle, XCircle, AlertCircle, Clock } from "lucide-react";
+import { Shield, Users, Terminal, RefreshCw, Trash2, Clock, AlertCircle } from "lucide-react";
 
 export default function AdminPanel() {
   const [activeTab, setActiveTab] = useState("users"); // users, logs
@@ -10,7 +10,7 @@ export default function AdminPanel() {
   const [error, setError] = useState("");
   const [actionLoading, setActionLoading] = useState(false);
 
-  const fetchUsers = async () => {
+  const fetchUsers = useCallback(async () => {
     try {
       const data = await adminService.listUsers();
       setUsers(data);
@@ -18,9 +18,9 @@ export default function AdminPanel() {
       setError("Failed to fetch user list.");
       console.error(err);
     }
-  };
+  }, []);
 
-  const fetchLogs = async () => {
+  const fetchLogs = useCallback(async () => {
     try {
       const data = await adminService.getLogs();
       setLogs(data);
@@ -28,9 +28,9 @@ export default function AdminPanel() {
       setError("Failed to fetch system execution logs.");
       console.error(err);
     }
-  };
+  }, []);
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     setLoading(true);
     setError("");
     if (activeTab === "users") {
@@ -39,11 +39,11 @@ export default function AdminPanel() {
       await fetchLogs();
     }
     setLoading(false);
-  };
+  }, [activeTab, fetchUsers, fetchLogs]);
 
   useEffect(() => {
     loadData();
-  }, [activeTab]);
+  }, [loadData]);
 
   const handleDeleteUser = async (userId) => {
     if (!window.confirm("Are you sure you want to delete this user? This action is permanent and deletes all associated posts.")) return;
@@ -77,12 +77,12 @@ export default function AdminPanel() {
 
   const getLogBadge = (status) => {
     if (status.includes("SUCCESS")) {
-      return "bg-green-500/20 text-green-400 border border-green-500/20";
+      return "bg-green-50 text-green-700 border border-green-200";
     }
     if (status.includes("FAILED")) {
-      return "bg-red-500/20 text-red-400 border border-red-500/20";
+      return "bg-red-50 text-red-700 border border-red-200";
     }
-    return "bg-amber-500/20 text-amber-400 border border-amber-500/20";
+    return "bg-amber-50 text-amber-700 border border-amber-200";
   };
 
   return (
@@ -90,96 +90,96 @@ export default function AdminPanel() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-extrabold text-white tracking-tight m-0 flex items-center gap-2">
-            <Shield className="text-purple-500" size={28} />
+          <h1 className="text-2xl font-bold text-gray-900 tracking-tight m-0 flex items-center gap-2">
+            <Shield className="text-black" size={24} />
             System Administration
           </h1>
-          <p className="text-sm text-gray-400 mt-1">
+          <p className="text-sm text-gray-500 mt-1">
             Monitor registered accounts, analyze background job logs, and retry failed operations.
           </p>
         </div>
 
         {/* Tab Controls */}
-        <div className="flex gap-2 p-1 bg-white/[0.02] border border-white/5 rounded-xl self-start sm:self-center">
+        <div className="flex gap-1 p-1 bg-gray-100 border border-gray-200 rounded-lg self-start sm:self-center">
           <button
             onClick={() => setActiveTab("users")}
-            className={`px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all ${
+            className={`px-4 py-1.5 rounded-md text-xs font-semibold flex items-center gap-2 transition-all ${
               activeTab === "users"
-                ? "bg-purple-600/20 text-purple-300 border border-purple-500/20 shadow-lg"
-                : "text-gray-400 hover:text-gray-200"
+                ? "bg-white text-gray-900 border border-gray-205 shadow-sm"
+                : "text-gray-500 hover:text-gray-900"
             }`}
           >
-            <Users size={14} />
-            Users list
+            <Users size={12} />
+            Users List
           </button>
           <button
             onClick={() => setActiveTab("logs")}
-            className={`px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all ${
+            className={`px-4 py-1.5 rounded-md text-xs font-semibold flex items-center gap-2 transition-all ${
               activeTab === "logs"
-                ? "bg-purple-600/20 text-purple-300 border border-purple-500/20 shadow-lg"
-                : "text-gray-400 hover:text-gray-200"
+                ? "bg-white text-gray-900 border border-gray-205 shadow-sm"
+                : "text-gray-500 hover:text-gray-900"
             }`}
           >
-            <Terminal size={14} />
+            <Terminal size={12} />
             Scheduler Logs
           </button>
         </div>
       </div>
 
       {error && (
-        <div className="p-4 bg-red-500/10 border border-red-500/20 rounded-2xl flex items-center gap-3 text-red-400 text-sm">
-          <AlertCircle size={18} />
+        <div className="p-4 bg-red-50 border border-red-100 rounded-lg flex items-center gap-3 text-red-650 text-sm">
+          <AlertCircle size={16} className="flex-shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       {loading ? (
-        <div className="h-64 flex flex-col items-center justify-center gap-3">
-          <div className="h-8 w-8 border-4 border-purple-500 border-t-transparent rounded-full animate-spin" />
-          <p className="text-xs text-gray-500">Querying administration panel...</p>
+        <div className="h-64 flex flex-col items-center justify-center gap-2">
+          <div className="h-8 w-8 border-2 border-black border-t-transparent rounded-full animate-spin" />
+          <p className="text-xs text-gray-505">Querying administration panel...</p>
         </div>
       ) : (
-        <div className="glass-card border border-white/[0.08] p-6 space-y-6">
+        <div className="bg-white border border-gray-200 rounded-xl p-6 space-y-6 shadow-sm">
           {/* USERS TAB */}
           {activeTab === "users" && (
             <div className="space-y-4">
-              <h2 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-                <Users size={16} className="text-purple-400" />
+              <h2 className="text-xs font-bold text-gray-900 uppercase tracking-wider flex items-center gap-2 border-b border-gray-100 pb-2">
+                <Users size={14} className="text-gray-500" />
                 Registered User Accounts
               </h2>
 
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm text-gray-300">
+                <table className="w-full text-left text-sm text-gray-700 border-collapse">
                   <thead>
-                    <tr className="border-b border-white/5 text-gray-500 text-xs uppercase tracking-wider font-bold">
+                    <tr className="border-b border-gray-250/50 text-gray-500 text-[10px] uppercase tracking-wider font-bold">
                       <th className="pb-3 pr-4">User Details</th>
                       <th className="pb-3 px-4">Status</th>
                       <th className="pb-3 px-4">Registration Date</th>
                       <th className="pb-3 pl-4 text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-white/5 font-medium">
+                  <tbody className="divide-y divide-gray-200 font-medium">
                     {users.map((u) => (
-                      <tr key={u.id} className="hover:bg-white/[0.01] transition-all">
+                      <tr key={u.id} className="hover:bg-gray-50 transition-all">
                         <td className="py-4 pr-4">
-                          <span className="font-bold text-white block">{u.full_name}</span>
-                          <span className="text-xs text-gray-500 block">{u.email}</span>
+                          <span className="font-semibold text-gray-900 block">{u.full_name}</span>
+                          <span className="text-xs text-gray-400 block mt-0.5 font-normal">{u.email}</span>
                         </td>
                         <td className="py-4 px-4">
-                          <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${
-                            u.is_active ? "bg-green-500/15 text-green-400 border border-green-500/20" : "bg-red-500/15 text-red-400 border border-red-500/20"
+                          <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase border ${
+                            u.is_active ? "bg-green-50 text-green-700 border-green-200" : "bg-red-50 text-red-700 border-red-200"
                           }`}>
                             {u.is_active ? "Active" : "Disabled"}
                           </span>
                         </td>
-                        <td className="py-4 px-4 text-xs text-gray-400">
+                        <td className="py-4 px-4 text-xs text-gray-500">
                           {new Date(u.created_at).toLocaleDateString()}
                         </td>
                         <td className="py-4 pl-4 text-right">
                           <button
                             onClick={() => handleDeleteUser(u.id)}
                             disabled={actionLoading}
-                            className="p-1.5 bg-red-500/10 border border-red-500/20 hover:bg-red-500/20 rounded-xl text-red-400 transition-all inline-flex items-center gap-1.5 text-xs font-semibold disabled:opacity-40"
+                            className="px-2.5 py-1.5 bg-white border border-red-200 hover:bg-red-50 hover:border-red-300 rounded-lg text-red-650 transition-all inline-flex items-center gap-1 text-xs font-semibold disabled:opacity-40 shadow-sm"
                           >
                             <Trash2 size={12} />
                             Remove
@@ -196,29 +196,29 @@ export default function AdminPanel() {
           {/* LOGS TAB */}
           {activeTab === "logs" && (
             <div className="space-y-4">
-              <div className="flex justify-between items-center">
-                <h2 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-                  <Terminal size={16} className="text-purple-400" />
+              <div className="flex justify-between items-center pb-2 border-b border-gray-100">
+                <h2 className="text-xs font-bold text-gray-900 uppercase tracking-wider flex items-center gap-2">
+                  <Terminal size={14} className="text-gray-500" />
                   Background Job Execution Logs
                 </h2>
                 <button
                   onClick={loadData}
-                  className="p-1.5 bg-white/5 border border-white/5 hover:bg-white/10 rounded-lg text-gray-300 hover:text-white transition-all flex items-center gap-1.5 text-xs font-semibold"
+                  className="px-2.5 py-1.5 bg-white border border-gray-205 hover:bg-gray-55 rounded-lg text-gray-700 hover:text-gray-900 transition-all flex items-center gap-1 text-xs font-semibold shadow-sm"
                 >
-                  <RefreshCw size={12} />
+                  <RefreshCw size={11} />
                   Refresh
                 </button>
               </div>
 
               {logs.length === 0 ? (
-                <div className="text-center py-12 text-gray-500 font-medium">
+                <div className="text-center py-12 text-gray-500 font-medium text-xs">
                   No execution logs recorded yet. Logs are created when background publications trigger.
                 </div>
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left text-sm text-gray-300">
+                  <table className="w-full text-left text-sm text-gray-700 border-collapse">
                     <thead>
-                      <tr className="border-b border-white/5 text-gray-500 text-xs uppercase tracking-wider font-bold">
+                      <tr className="border-b border-gray-250/50 text-gray-500 text-[10px] uppercase tracking-wider font-bold">
                         <th className="pb-3 pr-4">Log ID</th>
                         <th className="pb-3 px-4">Post ID</th>
                         <th className="pb-3 px-4">Job Status</th>
@@ -227,21 +227,21 @@ export default function AdminPanel() {
                         <th className="pb-3 pl-4 text-right">Actions</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-white/5 font-medium">
+                    <tbody className="divide-y divide-gray-200 font-medium">
                       {logs.map((log) => (
-                        <tr key={log.id} className="hover:bg-white/[0.01] transition-all">
-                          <td className="py-4 pr-4 font-mono text-xs">#{log.id}</td>
-                          <td className="py-4 px-4 font-semibold">{log.post_id ? `Post #${log.post_id}` : "System"}</td>
+                        <tr key={log.id} className="hover:bg-gray-50 transition-all">
+                          <td className="py-4 pr-4 font-mono text-xs text-gray-500">#{log.id}</td>
+                          <td className="py-4 px-4 text-gray-900 font-semibold">{log.post_id ? `Post #${log.post_id}` : "System"}</td>
                           <td className="py-4 px-4">
                             <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] font-bold border uppercase ${getLogBadge(log.status)}`}>
                               {log.status}
                             </span>
                           </td>
-                          <td className="py-4 px-4 max-w-xs truncate text-xs text-red-400 font-mono">
-                            {log.error || <span className="text-gray-600 font-sans italic">None</span>}
+                          <td className="py-4 px-4 max-w-xs truncate text-xs text-red-650 font-mono">
+                            {log.error || <span className="text-gray-400 font-sans italic">None</span>}
                           </td>
-                          <td className="py-4 px-4 text-xs text-gray-550 flex items-center gap-1.5 mt-2">
-                            <Clock size={11} />
+                          <td className="py-4 px-4 text-xs text-gray-550 flex items-center gap-1 mt-2">
+                            <Clock size={11} className="text-gray-400" />
                             {new Date(log.created_at).toLocaleString()}
                           </td>
                           <td className="py-4 pl-4 text-right">
@@ -249,9 +249,9 @@ export default function AdminPanel() {
                               <button
                                 onClick={() => handleRetryPost(log.post_id)}
                                 disabled={actionLoading}
-                                className="p-1.5 bg-purple-600/20 border border-purple-500/20 hover:bg-purple-600/35 rounded-xl text-purple-300 transition-all inline-flex items-center gap-1.5 text-xs font-semibold disabled:opacity-40"
+                                className="px-2.5 py-1.5 bg-black hover:bg-neutral-850 border border-transparent rounded-lg text-white transition-all inline-flex items-center gap-1 text-xs font-semibold disabled:opacity-40 shadow-sm"
                               >
-                                <RefreshCw size={12} />
+                                <RefreshCw size={11} />
                                 Retry
                               </button>
                             )}

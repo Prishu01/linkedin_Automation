@@ -20,9 +20,12 @@ router = APIRouter(
 def verify_admin(current_user: User = Depends(get_current_user)):
     """
     Dependency to verify if the user is an admin.
-    For demonstration, we allow any registered user, but in production, we can check a role.
     """
-    # Example: if not current_user.is_admin: raise HTTPException(...)
+    if not current_user.is_admin:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Admin access required. Access denied."
+        )
     return current_user
 
 

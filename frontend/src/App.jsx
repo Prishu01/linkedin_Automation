@@ -12,6 +12,9 @@ import Analytics from "./pages/Analytics";
 import Settings from "./pages/Settings";
 import AdminPanel from "./pages/AdminPanel";
 import CustomImagePost from "./pages/CustomImagePost";
+import AdminLogin from "./pages/AdminLogin";
+import ForgotPassword from "./pages/ForgotPassword";
+import ResetPassword from "./pages/ResetPassword";
 
 // Protected Route component
 const ProtectedRoute = ({ children }) => {
@@ -32,6 +35,29 @@ const ProtectedRoute = ({ children }) => {
   return <SidebarLayout>{children}</SidebarLayout>;
 };
 
+// Admin Route component
+const AdminRoute = ({ children }) => {
+  const { user, loading } = useAuth();
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[#07080d] flex items-center justify-center">
+        <div className="h-10 w-10 border-4 border-purple-500 border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (!user.is_admin) {
+    return <Navigate to="/" replace />;
+  }
+
+  return <SidebarLayout>{children}</SidebarLayout>;
+};
+
 function App() {
   return (
     <AuthProvider>
@@ -39,7 +65,10 @@ function App() {
         <Routes>
           {/* Public Authentication Routes */}
           <Route path="/login" element={<Login />} />
+          <Route path="/admin-login" element={<AdminLogin />} />
           <Route path="/register" element={<Register />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
 
           {/* Protected Application Routes */}
           <Route
@@ -93,9 +122,9 @@ function App() {
           <Route
             path="/admin"
             element={
-              <ProtectedRoute>
+              <AdminRoute>
                 <AdminPanel />
-              </ProtectedRoute>
+              </AdminRoute>
             }
           />
           <Route

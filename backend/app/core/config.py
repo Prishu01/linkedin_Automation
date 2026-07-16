@@ -25,6 +25,13 @@ class Settings(BaseSettings):
     huggingface_api_key: str = ""
     huggingface_model: str = "black-forest-labs/FLUX.1-schnell"
 
+    # SMTP Email Settings
+    smtp_host: str = "smtp.gmail.com"
+    smtp_port: int = 587
+    smtp_user: str = ""         # Your Gmail address e.g. yourapp@gmail.com
+    smtp_password: str = ""     # Gmail App Password (16-char, no spaces)
+    smtp_from_name: str = "LinkAuto AI"
+
 
 
 

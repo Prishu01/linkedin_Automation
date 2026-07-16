@@ -47,16 +47,16 @@ export default function Dashboard() {
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] gap-3">
-        <div className="h-10 w-10 border-4 border-purple-500 border-t-transparent rounded-full animate-spin" />
-        <p className="text-gray-400 text-sm font-semibold">Analyzing account data...</p>
+      <div className="flex flex-col items-center justify-center min-h-[60vh] gap-2">
+        <div className="h-8 w-8 border-2 border-black border-t-transparent rounded-full animate-spin" />
+        <p className="text-gray-500 text-xs font-semibold">Analyzing account data...</p>
       </div>
     );
   }
 
   if (error || !data) {
     return (
-      <div className="p-6 bg-red-500/10 border border-red-500/20 rounded-2xl text-red-400">
+      <div className="p-4 bg-red-50 border border-red-100 rounded-xl text-red-600 text-sm">
         {error || "Something went wrong loading your dashboard."}
       </div>
     );
@@ -69,41 +69,49 @@ export default function Dashboard() {
       title: "Total Posts",
       value: status_counts.total,
       icon: FileText,
-      color: "from-blue-600/20 to-blue-500/10 text-blue-400 border-blue-500/20",
+      iconColor: "text-linkedin-blue",
+      iconBgClass: "bg-linkedin-blue-light border border-blue-100",
+      borderClass: "border-l-linkedin-blue",
     },
     {
       title: "Scheduled",
       value: status_counts.scheduled,
       icon: Clock,
-      color: "from-amber-600/20 to-amber-500/10 text-amber-400 border-amber-500/20",
+      iconColor: "text-slate-600",
+      iconBgClass: "bg-slate-100 border border-slate-200",
+      borderClass: "border-l-slate-400",
     },
     {
       title: "Published",
       value: status_counts.posted,
       icon: CheckCircle2,
-      color: "from-green-600/20 to-green-500/10 text-green-400 border-green-500/20",
+      iconColor: "text-linkedin-success",
+      iconBgClass: "bg-linkedin-success-bg border border-green-100",
+      borderClass: "border-l-linkedin-success",
     },
     {
       title: "Failed Jobs",
       value: status_counts.failed,
       icon: XCircle,
-      color: "from-red-600/20 to-red-500/10 text-red-400 border-red-500/20",
+      iconColor: "text-linkedin-error",
+      iconBgClass: "bg-linkedin-error-bg border border-red-100",
+      borderClass: "border-l-linkedin-error",
     },
   ];
 
   const engMetrics = [
-    { label: "Likes", value: engagement_summary.total_likes || 0, icon: ThumbsUp, color: "text-blue-400" },
-    { label: "Comments", value: engagement_summary.total_comments || 0, icon: MessageSquare, color: "text-purple-400" },
-    { label: "Shares", value: engagement_summary.total_shares || 0, icon: Share2, color: "text-pink-400" },
-    { label: "Impressions", value: engagement_summary.total_impressions || 0, icon: Eye, color: "text-teal-400" },
+    { label: "Likes", value: engagement_summary.total_likes || 0, icon: ThumbsUp, color: "text-[#0229bf]", bgClass: "bg-blue-50/30 border-blue-100 hover:bg-blue-50/70" },
+    { label: "Comments", value: engagement_summary.total_comments || 0, icon: MessageSquare, color: "text-[#6366F1]", bgClass: "bg-indigo-50/30 border-indigo-100 hover:bg-indigo-50/70" },
+    { label: "Shares", value: engagement_summary.total_shares || 0, icon: Share2, color: "text-[#10B981]", bgClass: "bg-emerald-50/30 border-emerald-100 hover:bg-emerald-50/70" },
+    { label: "Impressions", value: engagement_summary.total_impressions || 0, icon: Eye, color: "text-[#64748B]", bgClass: "bg-slate-50/50 border-slate-200 hover:bg-slate-100/70" },
   ];
 
   return (
     <div className="space-y-8">
       {/* Welcome Banner */}
       <div>
-        <h1 className="text-3xl font-extrabold text-white tracking-tight m-0">SaaS Agent Dashboard</h1>
-        <p className="text-sm text-gray-400 mt-1">
+        <h1 className="text-2xl font-bold text-gray-900 tracking-tight m-0">Dashboard</h1>
+        <p className="text-sm text-gray-500 mt-1">
           Monitor your scheduled posts, AI generation status, and overall post engagement metrics.
         </p>
       </div>
@@ -115,18 +123,18 @@ export default function Dashboard() {
           return (
             <div
               key={card.title}
-              className={`glass-card p-5 border flex items-center justify-between bg-gradient-to-br ${card.color}`}
+              className={`bg-white border border-gray-200 border-l-4 rounded-xl p-5 flex items-center justify-between shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md cursor-default ${card.borderClass}`}
             >
               <div>
-                <span className="text-xs font-bold text-gray-400 uppercase tracking-wider block">
+                <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">
                   {card.title}
                 </span>
-                <span className="text-3xl font-extrabold text-white mt-1 block tracking-tight">
+                <span className="text-2xl font-bold text-gray-900 mt-1 block tracking-tight">
                   {card.value}
                 </span>
               </div>
-              <div className="p-3 bg-white/5 rounded-xl border border-white/5">
-                <Icon size={20} />
+              <div className={`p-2 rounded-lg ${card.iconBgClass}`}>
+                <Icon size={18} className={card.iconColor} />
               </div>
             </div>
           );
@@ -134,24 +142,24 @@ export default function Dashboard() {
       </div>
 
       {/* Aggregate Engagement Section */}
-      <div className="glass-card p-6 border border-white/[0.08]">
-        <h2 className="text-lg font-bold text-white mb-6 flex items-center gap-2">
-          <TrendingUp size={20} className="text-purple-400" />
+      <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
+        <h2 className="text-sm font-bold text-gray-900 mb-6 flex items-center gap-2 uppercase tracking-wider">
+          <TrendingUp size={16} className="text-linkedin-blue" />
           Lifetime Account Engagement
         </h2>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {engMetrics.map((m) => {
             const Icon = m.icon;
             return (
               <div
                 key={m.label}
-                className="bg-white/[0.01] border border-white/[0.04] p-4 rounded-xl flex flex-col justify-between"
+                className={`border p-4 rounded-xl flex flex-col justify-between transition-all duration-200 hover:-translate-y-0.5 hover:shadow-sm ${m.bgClass}`}
               >
-                <div className="flex items-center gap-2 text-gray-400 text-xs font-semibold uppercase tracking-wider">
-                  <Icon size={14} className={m.color} />
+                <div className="flex items-center gap-2 text-gray-500 text-[10px] font-bold uppercase tracking-wider">
+                  <Icon size={12} className={m.color} />
                   {m.label}
                 </div>
-                <span className="text-2xl font-extrabold text-white mt-3 block tracking-tight">
+                <span className="text-2xl font-bold text-gray-900 mt-3 block tracking-tight">
                   {m.value.toLocaleString()}
                 </span>
               </div>
@@ -161,78 +169,72 @@ export default function Dashboard() {
       </div>
 
       {/* Analytics Charts */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Posting Frequency Chart */}
-        <div className="glass-card p-6 border border-white/[0.08]">
-          <h3 className="text-sm font-bold text-white mb-6 uppercase tracking-wider">
+        <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
+          <h3 className="text-xs font-bold text-gray-900 mb-6 uppercase tracking-wider">
             Weekly Posting Frequency
           </h3>
           <div className="h-72">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={weekly_frequency}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#2e303a" />
-                <XAxis dataKey="week" stroke="#9ca3af" fontSize={11} />
-                <YAxis stroke="#9ca3af" fontSize={11} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#F3F4F6" />
+                <XAxis dataKey="week" stroke="#6B7280" fontSize={11} tickLine={false} />
+                <YAxis stroke="#6B7280" fontSize={11} tickLine={false} />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: "#16171d",
-                    borderColor: "rgba(255,255,255,0.08)",
+                    backgroundColor: "#ffffff",
+                    borderColor: "#E5E7EB",
                     borderRadius: "8px",
+                    boxShadow: "0 1px 3px 0 rgba(0,0,0,0.1)",
                   }}
-                  itemStyle={{ color: "#fff" }}
+                  labelStyle={{ color: "#6B7280", fontSize: "11px", fontWeight: "bold" }}
+                  itemStyle={{ color: "#111827", fontSize: "12px" }}
                 />
-                <Legend iconType="circle" wrapperStyle={{ fontSize: 11 }} />
-                <Bar dataKey="posted" fill="#10b981" name="Published" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="scheduled" fill="#f59e0b" name="Scheduled" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="failed" fill="#ef4444" name="Failed" radius={[4, 4, 0, 0]} />
+                <Legend iconType="circle" wrapperStyle={{ fontSize: 11, paddingTop: 10 }} />
+                <Bar dataKey="posted" fill="#0229bf" name="Published" radius={[2, 2, 0, 0]} />
+                <Bar dataKey="scheduled" fill="#5E5E5E" name="Scheduled" radius={[2, 2, 0, 0]} />
+                <Bar dataKey="failed" fill="#CC1016" name="Failed" radius={[2, 2, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </div>
 
         {/* Engagement Trend Chart */}
-        <div className="glass-card p-6 border border-white/[0.08]">
-          <h3 className="text-sm font-bold text-white mb-6 uppercase tracking-wider">
+        <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
+          <h3 className="text-xs font-bold text-gray-900 mb-6 uppercase tracking-wider">
             Engagement Trend (Last 7 Days)
           </h3>
           <div className="h-72">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={engagement_trend}>
-                <defs>
-                  <linearGradient id="colorLikes" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.2} />
-                    <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
-                  </linearGradient>
-                  <linearGradient id="colorComments" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#a855f7" stopOpacity={0.2} />
-                    <stop offset="95%" stopColor="#a855f7" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#2e303a" />
-                <XAxis dataKey="name" stroke="#9ca3af" fontSize={11} />
-                <YAxis stroke="#9ca3af" fontSize={11} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#F3F4F6" />
+                <XAxis dataKey="name" stroke="#6B7280" fontSize={11} tickLine={false} />
+                <YAxis stroke="#6B7280" fontSize={11} tickLine={false} />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: "#16171d",
-                    borderColor: "rgba(255,255,255,0.08)",
+                    backgroundColor: "#ffffff",
+                    borderColor: "#E5E7EB",
                     borderRadius: "8px",
+                    boxShadow: "0 1px 3px 0 rgba(0,0,0,0.1)",
                   }}
+                  labelStyle={{ color: "#6B7280", fontSize: "11px", fontWeight: "bold" }}
                 />
-                <Legend wrapperStyle={{ fontSize: 11 }} />
+                <Legend wrapperStyle={{ fontSize: 11, paddingTop: 10 }} />
                 <Area
                   type="monotone"
                   dataKey="likes"
-                  stroke="#3b82f6"
-                  fillOpacity={1}
-                  fill="url(#colorLikes)"
+                  stroke="#0229bf"
+                  fillOpacity={0.08}
+                  fill="#0229bf"
                   name="Likes"
                 />
                 <Area
                   type="monotone"
                   dataKey="comments"
-                  stroke="#a855f7"
-                  fillOpacity={1}
-                  fill="url(#colorComments)"
+                  stroke="#5E5E5E"
+                  fillOpacity={0.08}
+                  fill="#5E5E5E"
                   name="Comments"
                 />
               </AreaChart>
@@ -242,19 +244,19 @@ export default function Dashboard() {
       </div>
 
       {/* AI Growth Insights */}
-      <div className="glass-card p-6 border border-white/[0.08]">
-        <h3 className="text-sm font-bold text-white mb-4 uppercase tracking-wider flex items-center gap-2">
-          <Lightbulb className="text-yellow-400" size={16} />
+      <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
+        <h3 className="text-xs font-bold text-gray-900 mb-4 uppercase tracking-wider flex items-center gap-2">
+          <Lightbulb className="text-neutral-800" size={14} />
           AI Creator Growth Insights
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {insights.map((insight, index) => (
             <div
               key={index}
-              className="p-4 bg-purple-500/[0.02] border border-purple-500/10 rounded-xl flex gap-3 text-sm text-gray-300"
+              className="p-4 bg-gray-50 border border-gray-200 rounded-xl flex gap-3 text-sm text-gray-700"
             >
-              <span className="text-purple-400 font-extrabold">{index + 1}.</span>
-              <p>{insight}</p>
+              <span className="text-black font-bold">{index + 1}.</span>
+              <p className="m-0 leading-relaxed text-xs">{insight}</p>
             </div>
           ))}
         </div>

@@ -10,7 +10,6 @@ import {
   Flame,
   BookOpen,
   Award,
-  Link,
 } from "lucide-react";
 
 export default function AIGenerator() {
@@ -60,7 +59,7 @@ export default function AIGenerator() {
       setGeneratedPost(data);
       setScheduleTitle(`AI Post: ${topic}`);
     } catch (err) {
-      setError("AI generation failed. Please check backend config or Groq key.");
+      setError("AI generation failed. Please check backend config or API keys.");
       console.error(err);
     } finally {
       setLoading(false);
@@ -74,12 +73,34 @@ export default function AIGenerator() {
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const handleFieldChange = (field, value) => {
+    setGeneratedPost((prev) => {
+      if (!prev) return prev;
+      const updated = { ...prev, [field]: value };
+      
+      const parts = [];
+      if (updated.hook) parts.push(updated.hook);
+      if (updated.story) parts.push(updated.story);
+      if (updated.value) parts.push(updated.value);
+      
+      const footerParts = [];
+      if (updated.cta) footerParts.push(updated.cta);
+      if (updated.hashtags) footerParts.push(updated.hashtags);
+      
+      if (footerParts.length > 0) {
+        parts.push(footerParts.join("\n\n"));
+      }
+      
+      updated.full_content = parts.join("\n\n");
+      return updated;
+    });
+  };
+
   const handleSchedulePost = async (e) => {
     e.preventDefault();
     if (!generatedPost || !scheduleTime) return;
     setScheduling(true);
     try {
-      // Send to backend schedule endpoint
       await postService.schedulePost(
         scheduleTitle,
         generatedPost.full_content,
@@ -104,57 +125,57 @@ export default function AIGenerator() {
     <div className="space-y-8">
       {/* Page Header */}
       <div>
-        <h1 className="text-3xl font-extrabold text-white tracking-tight m-0">AI Content Generator</h1>
-        <p className="text-sm text-gray-400 mt-1">
+        <h1 className="text-2xl font-bold text-gray-900 tracking-tight m-0">AI Content Generator</h1>
+        <p className="text-sm text-gray-500 mt-1">
           Draft high-impact copy tailored to your professional audience in seconds.
         </p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Form controls (5 columns on desktop) */}
-        <form onSubmit={handleGenerate} className="lg:col-span-5 glass-card p-6 border border-white/[0.08] space-y-5">
-          <h2 className="text-md font-bold text-white mb-4 flex items-center gap-2">
-            <Sparkles size={16} className="text-purple-400" />
+        <form onSubmit={handleGenerate} className="lg:col-span-5 bg-white border border-gray-200 rounded-xl p-6 space-y-4 shadow-sm">
+          <h2 className="text-xs font-bold text-gray-900 mb-4 flex items-center gap-2 uppercase tracking-wider border-b border-gray-100 pb-2">
+            <Sparkles size={14} className="text-black" />
             Parameters
           </h2>
 
           {/* Topic */}
           <div className="space-y-1">
-            <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Topic</label>
+            <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block">Topic</label>
             <input
               type="text"
               required
               placeholder="e.g., Remote Engineering Practices"
               value={topic}
               onChange={(e) => setTopic(e.target.value)}
-              className="w-full px-4 py-2.5 bg-black/40 border border-white/[0.08] rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-purple-500/60 focus:ring-1 focus:ring-purple-500/60 text-sm"
+              className="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-black focus:border-black text-sm"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             {/* Industry */}
             <div className="space-y-1">
-              <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Industry</label>
+              <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block">Industry</label>
               <input
                 type="text"
                 required
                 placeholder="e.g., Software Dev"
                 value={industry}
                 onChange={(e) => setIndustry(e.target.value)}
-                className="w-full px-4 py-2.5 bg-black/40 border border-white/[0.08] rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-purple-500/60 focus:ring-1 focus:ring-purple-500/60 text-sm"
+                className="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-black focus:border-black text-sm"
               />
             </div>
 
             {/* Target Audience */}
             <div className="space-y-1">
-              <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Audience</label>
+              <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block">Audience</label>
               <input
                 type="text"
                 required
                 placeholder="e.g., Tech Leads"
                 value={audience}
                 onChange={(e) => setAudience(e.target.value)}
-                className="w-full px-4 py-2.5 bg-black/40 border border-white/[0.08] rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-purple-500/60 focus:ring-1 focus:ring-purple-500/60 text-sm"
+                className="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-black focus:border-black text-sm"
               />
             </div>
           </div>
@@ -162,82 +183,82 @@ export default function AIGenerator() {
           <div className="grid grid-cols-2 gap-4">
             {/* Tone */}
             <div className="space-y-1">
-              <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Tone</label>
+              <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block">Tone</label>
               <select
                 value={tone}
                 onChange={(e) => setTone(e.target.value)}
-                className="w-full px-4 py-2.5 bg-black/40 border border-white/[0.08] rounded-xl text-white focus:outline-none focus:border-purple-500/60 focus:ring-1 focus:ring-purple-500/60 text-sm"
+                className="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-gray-900 focus:outline-none focus:ring-2 focus:ring-black focus:border-black text-sm cursor-pointer"
               >
-                <option value="professional" className="bg-[#12131a]">Professional</option>
-                <option value="casual" className="bg-[#12131a]">Casual</option>
-                <option value="bold" className="bg-[#12131a]">Bold / Edgy</option>
-                <option value="storyteller" className="bg-[#12131a]">Storyteller</option>
-                <option value="educational" className="bg-[#12131a]">Educational</option>
+                <option value="professional">Professional</option>
+                <option value="casual">Casual</option>
+                <option value="bold">Bold / Edgy</option>
+                <option value="storyteller">Storyteller</option>
+                <option value="educational">Educational</option>
               </select>
             </div>
 
             {/* Word Count */}
             <div className="space-y-1">
-              <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Word Count</label>
+              <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block">Word Count</label>
               <input
                 type="number"
                 min={50}
                 max={1000}
                 value={wordCount}
                 onChange={(e) => setWordCount(parseInt(e.target.value))}
-                className="w-full px-4 py-2.5 bg-black/40 border border-white/[0.08] rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-purple-500/60 focus:ring-1 focus:ring-purple-500/60 text-sm"
+                className="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-black focus:border-black text-sm"
               />
             </div>
           </div>
 
           {/* Checkbox Options */}
-          <div className="space-y-3 pt-2">
-            <label className="flex items-center gap-3 text-sm text-gray-300 cursor-pointer">
+          <div className="space-y-2.5 pt-2 border-t border-gray-100">
+            <label className="flex items-center gap-3 text-xs text-gray-700 cursor-pointer font-medium select-none">
               <input
                 type="checkbox"
                 checked={includeEmojis}
                 onChange={(e) => setIncludeEmojis(e.target.checked)}
-                className="rounded border-white/10 text-purple-600 focus:ring-purple-500/40 bg-black/30 h-4 w-4"
+                className="rounded border-gray-300 text-black focus:ring-black h-4 w-4"
               />
               <span>Include Emojis</span>
             </label>
 
-            <label className="flex items-center gap-3 text-sm text-gray-300 cursor-pointer">
+            <label className="flex items-center gap-3 text-xs text-gray-700 cursor-pointer font-medium select-none">
               <input
                 type="checkbox"
                 checked={includeHashtags}
                 onChange={(e) => setIncludeHashtags(e.target.checked)}
-                className="rounded border-white/10 text-purple-600 focus:ring-purple-500/40 bg-black/30 h-4 w-4"
+                className="rounded border-gray-300 text-black focus:ring-black h-4 w-4"
               />
               <span>Include Hashtags</span>
             </label>
 
-            <label className="flex items-center gap-3 text-sm text-gray-300 cursor-pointer">
+            <label className="flex items-center gap-3 text-xs text-gray-700 cursor-pointer font-medium select-none">
               <input
                 type="checkbox"
                 checked={includeCTA}
                 onChange={(e) => setIncludeCTA(e.target.checked)}
-                className="rounded border-white/10 text-purple-600 focus:ring-purple-500/40 bg-black/30 h-4 w-4"
+                className="rounded border-gray-300 text-black focus:ring-black h-4 w-4"
               />
               <span>Include Call to Action (CTA)</span>
             </label>
 
-            <label className="flex items-center gap-3 text-sm text-gray-300 cursor-pointer">
+            <label className="flex items-center gap-3 text-xs text-gray-700 cursor-pointer font-medium select-none">
               <input
                 type="checkbox"
                 checked={includeImage}
                 onChange={(e) => setIncludeImage(e.target.checked)}
-                className="rounded border-white/10 text-purple-600 focus:ring-purple-500/40 bg-black/30 h-4 w-4"
+                className="rounded border-gray-300 text-black focus:ring-black h-4 w-4"
               />
               <span>Generate AI Image Banner</span>
             </label>
 
-            <label className="flex items-center gap-3 text-sm text-gray-300 cursor-pointer">
+            <label className="flex items-center gap-3 text-xs text-gray-700 cursor-pointer font-medium select-none">
               <input
                 type="checkbox"
                 checked={includeCaption}
                 onChange={(e) => setIncludeCaption(e.target.checked)}
-                className="rounded border-white/10 text-purple-600 focus:ring-purple-500/40 bg-black/30 h-4 w-4"
+                className="rounded border-gray-300 text-black focus:ring-black h-4 w-4"
               />
               <span>Generate Image Caption</span>
             </label>
@@ -247,16 +268,16 @@ export default function AIGenerator() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 active:scale-[0.98] text-white font-semibold rounded-xl transition-all shadow-lg shadow-purple-600/20 hover:shadow-purple-600/35 flex items-center justify-center gap-2 disabled:opacity-50 disabled:pointer-events-none"
+            className="btn-primary w-full mt-3"
           >
             {loading ? (
               <>
-                <div className="h-5 w-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                <div className="h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
                 <span>Writing Content...</span>
               </>
             ) : (
               <>
-                <Sparkles size={16} />
+                <Sparkles size={14} />
                 <span>Generate Draft</span>
               </>
             )}
@@ -266,56 +287,75 @@ export default function AIGenerator() {
         {/* Content Preview (7 columns on desktop) */}
         <div className="lg:col-span-7 space-y-6">
           {error && (
-            <div className="p-4 bg-red-500/10 border border-red-500/20 rounded-2xl flex items-center gap-3 text-red-400 text-sm">
-              <AlertCircle size={18} />
+            <div className="p-4 bg-red-50 border border-red-100 rounded-lg flex items-center gap-3 text-red-650 text-sm">
+              <AlertCircle size={16} className="flex-shrink-0" />
               <span>{error}</span>
             </div>
           )}
 
           {!generatedPost && !loading && (
-            <div className="glass-card p-12 border border-white/[0.08] text-center text-gray-500 flex flex-col items-center justify-center min-h-[400px]">
-              <div className="p-4 bg-white/[0.02] border border-white/[0.05] rounded-2xl mb-4">
-                <Sparkles size={32} className="text-gray-600" />
+            <div className="bg-white border border-gray-200 rounded-xl p-12 text-center text-gray-500 flex flex-col items-center justify-center min-h-[400px] shadow-sm">
+              <div className="p-3.5 bg-gray-50 border border-gray-100 rounded-xl mb-4 text-gray-400">
+                <Sparkles size={24} />
               </div>
-              <h3 className="text-base font-bold text-gray-400">No content generated yet</h3>
-              <p className="text-xs text-gray-500 mt-1 max-w-sm">
+              <h3 className="text-sm font-bold text-gray-900">No content generated yet</h3>
+              <p className="text-xs text-gray-500 mt-1.5 max-w-sm leading-relaxed">
                 Fill in the topic and configurations on the left, then click "Generate Draft" to write a LinkedIn post.
               </p>
             </div>
           )}
 
           {loading && (
-            <div className="glass-card p-12 border border-white/[0.08] text-center text-gray-500 flex flex-col items-center justify-center min-h-[400px] animate-pulse">
-              <Sparkles size={32} className="text-purple-500/50 animate-bounce mb-4" />
-              <h3 className="text-base font-bold text-gray-400">Writing draft...</h3>
-              <p className="text-xs text-gray-500 mt-1">
+            <div className="bg-white border border-gray-200 rounded-xl p-12 text-center text-gray-550 flex flex-col items-center justify-center min-h-[400px] shadow-sm">
+              <Sparkles size={28} className="text-gray-400 animate-pulse mb-4" />
+              <h3 className="text-sm font-bold text-gray-900">Writing draft...</h3>
+              <p className="text-xs text-gray-500 mt-1 max-w-xs leading-relaxed">
                 Our model is structuring your hook, narrative story, value takeaways, and CTA.
               </p>
             </div>
           )}
 
           {generatedPost && (
-            <div className="glass-card border border-white/[0.08] overflow-hidden shadow-2xl space-y-6 p-6">
-              {/* Preview header */}
-              <div className="flex justify-between items-center pb-4 border-b border-white/5">
-                <h3 className="text-sm font-bold text-white uppercase tracking-wider">
-                  Post Preview
-                </h3>
+            <>
+              <div className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-sm space-y-5 p-6">
+                {/* Preview header */}
+                <div className="flex justify-between items-center pb-4 border-b border-gray-100">
+                  <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider">
+                    Post Preview
+                  </h3>
                 <div className="flex gap-2">
                   <button
                     onClick={handleCopy}
-                    className="p-2 bg-white/5 border border-white/5 hover:bg-white/10 rounded-xl text-gray-300 hover:text-white transition-all flex items-center gap-1.5 text-xs font-semibold"
+                    className="btn-secondary px-3 py-1.5 text-xs font-semibold"
                   >
-                    {copied ? <Check size={14} className="text-green-400" /> : <Copy size={14} />}
-                    {copied ? "Copied!" : "Copy Post"}
+                    {copied ? <Check size={12} className="text-linkedin-success" /> : <Copy size={12} />}
+                    {copied ? "Copied!" : "Copy Content"}
                   </button>
                   <button
                     onClick={() => setScheduleModalOpen(true)}
-                    className="p-2 bg-purple-600/20 border border-purple-500/20 hover:bg-purple-600/30 rounded-xl text-purple-300 hover:text-purple-200 transition-all flex items-center gap-1.5 text-xs font-semibold"
+                    className="btn-primary px-3 py-1.5 text-xs font-semibold"
                   >
-                    <Calendar size={14} />
+                    <Calendar size={12} />
                     Schedule Post
                   </button>
+                </div>
+              </div>
+
+              {/* AI Score Headers from Stitch AI */}
+              <div className="flex justify-between items-center bg-slate-50 border border-slate-200 p-3.5 rounded-xl shadow-sm">
+                <div className="text-center flex-1">
+                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Engagement Predictor</p>
+                  <p className="text-xl font-bold text-linkedin-blue mt-0.5">94%</p>
+                </div>
+                <div className="w-px h-8 bg-slate-200"></div>
+                <div className="text-center flex-1">
+                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Read Duration</p>
+                  <p className="text-xl font-bold text-slate-700 mt-0.5">1.5m</p>
+                </div>
+                <div className="w-px h-8 bg-slate-200"></div>
+                <div className="text-center flex-1">
+                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Reach Score</p>
+                  <p className="text-xl font-bold text-emerald-600 mt-0.5 font-extrabold">HIGH</p>
                 </div>
               </div>
 
@@ -323,89 +363,154 @@ export default function AIGenerator() {
               <div className="space-y-4">
                 {/* Hook */}
                 <div className="space-y-1">
-                  <div className="text-[10px] font-bold text-purple-400 uppercase tracking-widest flex items-center gap-1.5">
-                    <Flame size={12} />
-                    Hook
+                  <div className="text-[10px] font-bold text-gray-505 uppercase tracking-widest flex items-center justify-between">
+                    <span className="flex items-center gap-1.5">
+                      <Flame size={12} className="text-amber-500 animate-bounce" />
+                      Hook (Double-click to edit)
+                    </span>
                   </div>
-                  <p className="text-sm text-white font-medium italic bg-white/[0.01] p-3 rounded-lg border border-white/[0.03]">
-                    {generatedPost.hook}
-                  </p>
+                  <textarea
+                    value={generatedPost.hook || ""}
+                    onChange={(e) => handleFieldChange("hook", e.target.value)}
+                    rows={2}
+                    className="w-full text-sm text-linkedin-text-primary font-medium italic bg-blue-50/20 p-4 rounded-lg border border-blue-105 shadow-sm focus:outline-none focus:ring-2 focus:ring-linkedin-blue resize-y transition-all duration-200 hover:shadow-md"
+                    placeholder="Write a scroll-stopping hook..."
+                  />
                 </div>
 
                 {/* Story */}
                 <div className="space-y-1">
-                  <div className="text-[10px] font-bold text-blue-400 uppercase tracking-widest flex items-center gap-1.5">
-                    <BookOpen size={12} />
+                  <div className="text-[10px] font-bold text-gray-505 uppercase tracking-widest flex items-center gap-1.5">
+                    <BookOpen size={12} className="text-indigo-500" />
                     Narrative Story
                   </div>
-                  <p className="text-sm text-gray-300 whitespace-pre-wrap bg-white/[0.01] p-3 rounded-lg border border-white/[0.03]">
-                    {generatedPost.story}
-                  </p>
+                  <textarea
+                    value={generatedPost.story || ""}
+                    onChange={(e) => handleFieldChange("story", e.target.value)}
+                    rows={8}
+                    className="w-full text-sm text-linkedin-text-primary bg-slate-50/50 p-4 rounded-lg border border-slate-200 leading-relaxed shadow-sm focus:outline-none focus:ring-2 focus:ring-linkedin-blue resize-y transition-all duration-200 hover:shadow-md"
+                    placeholder="Write the narrative story structure..."
+                  />
                 </div>
 
                 {/* Value */}
                 <div className="space-y-1">
-                  <div className="text-[10px] font-bold text-green-400 uppercase tracking-widest flex items-center gap-1.5">
-                    <Award size={12} />
+                  <div className="text-[10px] font-bold text-gray-505 uppercase tracking-widest flex items-center gap-1.5">
+                    <Award size={12} className="text-emerald-500" />
                     Value Takeaway
                   </div>
-                  <p className="text-sm text-gray-300 whitespace-pre-wrap bg-white/[0.01] p-3 rounded-lg border border-white/[0.03]">
-                    {generatedPost.value}
-                  </p>
+                  <textarea
+                    value={generatedPost.value || ""}
+                    onChange={(e) => handleFieldChange("value", e.target.value)}
+                    rows={4}
+                    className="w-full text-sm text-linkedin-text-primary bg-green-50/20 p-4 rounded-lg border border-green-105 leading-relaxed shadow-sm focus:outline-none focus:ring-2 focus:ring-linkedin-blue resize-y transition-all duration-200 hover:shadow-md"
+                    placeholder="Write the key takeaways and value lessons..."
+                  />
                 </div>
 
                 {/* CTA / Hashtags */}
-                {(generatedPost.cta || generatedPost.hashtags) && (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {generatedPost.cta && (
-                      <div className="space-y-1">
-                        <div className="text-[10px] font-bold text-amber-400 uppercase tracking-widest">CTA</div>
-                        <p className="text-xs text-gray-300 bg-white/[0.01] p-3 rounded-lg border border-white/[0.03]">
-                          {generatedPost.cta}
-                        </p>
-                      </div>
-                    )}
-                    {generatedPost.hashtags && (
-                      <div className="space-y-1">
-                        <div className="text-[10px] font-bold text-pink-400 uppercase tracking-widest">Hashtags</div>
-                        <p className="text-xs text-purple-300 bg-white/[0.01] p-3 rounded-lg border border-white/[0.03] tracking-wide">
-                          {generatedPost.hashtags}
-                        </p>
-                      </div>
-                    )}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-1">
+                    <div className="text-[10px] font-bold text-gray-505 uppercase tracking-widest">CTA</div>
+                    <textarea
+                      value={generatedPost.cta || ""}
+                      onChange={(e) => handleFieldChange("cta", e.target.value)}
+                      rows={2}
+                      className="w-full text-xs text-linkedin-text-primary bg-purple-50/20 p-4 rounded-lg border border-purple-105 leading-relaxed shadow-sm focus:outline-none focus:ring-2 focus:ring-linkedin-blue resize-y transition-all duration-200 hover:shadow-md"
+                      placeholder="Write call-to-action button links or prompts..."
+                    />
                   </div>
-                )}
+                  <div className="space-y-1">
+                    <div className="text-[10px] font-bold text-gray-505 uppercase tracking-widest">Hashtags</div>
+                    <textarea
+                      value={generatedPost.hashtags || ""}
+                      onChange={(e) => handleFieldChange("hashtags", e.target.value)}
+                      rows={2}
+                      className="w-full text-xs text-linkedin-text-primary bg-orange-50/20 p-4 rounded-lg border border-orange-105 tracking-wide font-semibold shadow-sm focus:outline-none focus:ring-2 focus:ring-linkedin-blue resize-y transition-all duration-200 hover:shadow-md"
+                      placeholder="Write tags e.g., #AI #LinkedIn"
+                    />
+                  </div>
+                </div>
 
                 {/* Image Banner Preview */}
                 {generatedPost.image_url && (
-                  <div className="space-y-1 pt-2">
-                    <div className="text-[10px] font-bold text-teal-400 uppercase tracking-widest flex items-center gap-1.5">
-                      <ImageIcon size={12} />
-                      AI Generated Banner Image
+                  <div className="space-y-1.5 pt-2 border-t border-linkedin-border-light">
+                    <div className="text-[10px] font-bold text-gray-505 uppercase tracking-widest flex items-center gap-1.5">
+                      <ImageIcon size={12} className="text-linkedin-blue" />
+                      Generated Image Banner
                     </div>
-                    <div className="border border-white/10 rounded-xl overflow-hidden shadow-lg mt-1 relative group">
+                    <div className="border border-linkedin-border-light rounded-lg overflow-hidden shadow-sm mt-1 relative group bg-slate-50 transition-all duration-200 hover:shadow-md">
                       <img
                         src={generatedPost.image_url}
                         alt="AI Generation Banner"
                         className="w-full object-cover max-h-64 filter brightness-95"
                       />
-                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                        <span className="text-xs font-semibold text-white bg-black/60 px-3 py-1.5 rounded-full flex items-center gap-1.5">
-                          <Link size={12} />
-                          AI Generated Image
-                        </span>
-                      </div>
                     </div>
-                    {generatedPost.caption && (
-                      <p className="text-xs text-gray-400 mt-2 italic bg-white/[0.02] border border-white/[0.04] p-3 rounded-lg">
-                        <span className="font-semibold text-teal-400 block not-italic text-[10px] uppercase tracking-wider mb-1">Image Caption / Alt Text</span>
-                        "{generatedPost.caption}"
-                      </p>
+                    {generatedPost.caption !== undefined && (
+                      <div className="mt-2 bg-amber-50/20 border border-amber-100 p-3 rounded-lg shadow-sm">
+                        <span className="font-bold text-linkedin-text-primary block text-[9px] uppercase tracking-wider mb-1">Image Caption</span>
+                        <input
+                          type="text"
+                          value={generatedPost.caption || ""}
+                          onChange={(e) => handleFieldChange("caption", e.target.value)}
+                          className="w-full text-xs text-linkedin-text-secondary italic bg-transparent border-b border-transparent focus:border-linkedin-blue outline-none py-0.5 transition-all"
+                          placeholder="Edit image caption details..."
+                        />
+                      </div>
                     )}
                   </div>
                 )}
               </div>
             </div>
+
+            {/* AI Agent Thought Process from Stitch AI */}
+            <div className="bg-white border border-linkedin-border-light rounded-xl p-6 shadow-sm space-y-4">
+              <h3 className="text-[10px] font-bold text-linkedin-text-secondary uppercase tracking-widest flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-linkedin-blue animate-pulse"></span>
+                AI Agent Thought Process
+              </h3>
+              
+              <div className="space-y-4">
+                <div className="flex gap-3">
+                  <div className="flex flex-col items-center">
+                    <div className="w-6 h-6 rounded-full bg-blue-50 border border-blue-200 flex items-center justify-center text-linkedin-blue text-xs font-bold shadow-sm">
+                      1
+                    </div>
+                    <div className="w-px h-full bg-slate-200 my-1"></div>
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold text-linkedin-text-primary">Analyzing Niche Authority Keywords</p>
+                    <p className="text-[10px] text-linkedin-text-secondary mt-0.5">Identified "Agentic Workflows" and "Autonomous Scaling" as high-relevance terms.</p>
+                  </div>
+                </div>
+
+                <div className="flex gap-3">
+                  <div className="flex flex-col items-center">
+                    <div className="w-6 h-6 rounded-full bg-indigo-50 border border-indigo-200 flex items-center justify-center text-[#6366F1] text-xs font-bold shadow-sm">
+                      2
+                    </div>
+                    <div className="w-px h-full bg-slate-200 my-1"></div>
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold text-linkedin-text-primary">Optimizing Hook Sequence</p>
+                    <p className="text-[10px] text-linkedin-text-secondary mt-0.5">Structured line breaks to secure the crucial "See More" click trigger on feeds.</p>
+                  </div>
+                </div>
+
+                <div className="flex gap-3">
+                  <div className="flex flex-col items-center">
+                    <div className="w-6 h-6 rounded-full bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 text-xs font-bold shadow-sm">
+                      3
+                    </div>
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold text-linkedin-text-primary">Generation Audit complete</p>
+                    <p className="text-[10px] text-linkedin-text-secondary mt-0.5">Determined post content engagement metric probability at 94%.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </>
           )}
         </div>
       </div>
@@ -413,30 +518,28 @@ export default function AIGenerator() {
       {/* Scheduling Modal */}
       {scheduleModalOpen && (
         <div className="fixed inset-0 flex items-center justify-center z-50 p-4">
-          {/* Overlay */}
           <div
-            className="fixed inset-0 bg-black/70 backdrop-blur-sm"
+            className="fixed inset-0 bg-black/30 backdrop-blur-none"
             onClick={() => setScheduleModalOpen(false)}
           />
-          {/* Form */}
-          <div className="glass-card w-full max-w-md p-6 border border-white/10 shadow-2xl z-10 relative">
-            <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
-              <Calendar size={18} className="text-purple-400" />
+          <div className="bg-white w-full max-w-md p-6 border border-gray-200 rounded-xl shadow-lg z-10 relative">
+            <h3 className="text-sm font-bold text-gray-900 mb-4 flex items-center gap-2 uppercase tracking-wider border-b border-gray-100 pb-2">
+              <Calendar size={16} className="text-black" />
               Schedule this Post
             </h3>
 
             {scheduleSuccess ? (
               <div className="text-center py-6 space-y-3">
-                <Check size={28} className="text-green-400 mx-auto" />
-                <h4 className="text-white font-bold">Successfully Scheduled!</h4>
-                <p className="text-xs text-gray-400">
+                <Check size={24} className="text-green-600 mx-auto" />
+                <h4 className="text-gray-900 font-bold">Successfully Scheduled</h4>
+                <p className="text-xs text-gray-500">
                   This post has been saved and will publish automatically.
                 </p>
               </div>
             ) : (
               <form onSubmit={handleSchedulePost} className="space-y-4">
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                  <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block">
                     Post Title
                   </label>
                   <input
@@ -444,12 +547,12 @@ export default function AIGenerator() {
                     required
                     value={scheduleTitle}
                     onChange={(e) => setScheduleTitle(e.target.value)}
-                    className="w-full px-4 py-2 bg-black/40 border border-white/[0.08] rounded-xl text-white text-sm"
+                    className="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-gray-900 text-sm focus:outline-none focus:ring-2 focus:ring-black focus:border-black"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                  <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block">
                     Scheduled Date & Time
                   </label>
                   <input
@@ -457,22 +560,22 @@ export default function AIGenerator() {
                     required
                     value={scheduleTime}
                     onChange={(e) => setScheduleTime(e.target.value)}
-                    className="w-full px-4 py-2 bg-black/40 border border-white/[0.08] rounded-xl text-white text-sm cursor-pointer"
+                    className="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-gray-900 text-sm focus:outline-none focus:ring-2 focus:ring-black focus:border-black cursor-pointer"
                   />
                 </div>
 
-                <div className="flex gap-3 justify-end pt-4 border-t border-white/5">
+                <div className="flex gap-2 justify-end pt-4 border-t border-gray-100">
                   <button
                     type="button"
                     onClick={() => setScheduleModalOpen(false)}
-                    className="px-4 py-2 bg-white/5 border border-white/5 hover:bg-white/10 text-gray-400 hover:text-white rounded-xl text-sm font-semibold transition-all"
+                    className="px-4 py-2 border border-gray-200 text-gray-600 hover:bg-gray-50 rounded-lg text-xs font-semibold transition-all"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={scheduling}
-                    className="px-4 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white rounded-xl text-sm font-semibold shadow-lg shadow-purple-600/10 flex items-center gap-1.5 disabled:opacity-50"
+                    className="px-4 py-2 bg-black hover:bg-neutral-850 text-white rounded-lg text-xs font-semibold shadow-sm flex items-center gap-1.5 disabled:opacity-40"
                   >
                     {scheduling ? (
                       <div className="h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin" />

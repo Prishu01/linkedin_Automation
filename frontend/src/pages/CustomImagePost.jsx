@@ -10,11 +10,7 @@ import {
   AlertCircle,
   X,
   FileImage,
-  Tag,
-  MessageSquare,
-  FileText,
   Search,
-  Award,
 } from "lucide-react";
 
 export default function CustomImagePost() {
@@ -158,10 +154,10 @@ export default function CustomImagePost() {
     <div className="space-y-8">
       {/* Page Header */}
       <div>
-        <h1 className="text-3xl font-extrabold text-white tracking-tight m-0">
+        <h1 className="text-2xl font-bold text-gray-900 tracking-tight m-0">
           Custom Image Post
         </h1>
-        <p className="text-sm text-gray-400 mt-1">
+        <p className="text-sm text-gray-500 mt-1">
           Upload your photo — our Vision AI will analyze object features, text, and achievements to write tailored captions.
         </p>
       </div>
@@ -169,15 +165,14 @@ export default function CustomImagePost() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Left Panel — Upload + Options */}
         <form onSubmit={handleAnalyze} className="lg:col-span-5 space-y-5">
-
           {/* Drop Zone */}
           <div
-            className={`glass-card border-2 border-dashed rounded-2xl p-8 text-center cursor-pointer transition-all duration-200 ${
+            className={`bg-white border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-all duration-200 flex flex-col items-center justify-center ${
               isDragging
-                ? "border-purple-400 bg-purple-500/10 scale-[1.01]"
+                ? "border-black bg-gray-55 scale-[1.01]"
                 : previewUrl
-                ? "border-white/20 bg-white/[0.02]"
-                : "border-white/10 hover:border-purple-500/40 hover:bg-white/[0.03]"
+                ? "border-gray-200 bg-white"
+                : "border-gray-300 hover:border-black hover:bg-gray-50/50"
             }`}
             onDrop={handleDrop}
             onDragOver={handleDragOver}
@@ -193,90 +188,90 @@ export default function CustomImagePost() {
             />
 
             {previewUrl ? (
-              <div className="relative group">
+              <div className="relative group w-full">
                 <img
                   src={previewUrl}
                   alt="Preview"
-                  className="w-full max-h-72 object-cover rounded-xl shadow-lg"
+                  className="w-full max-h-72 object-cover rounded-lg shadow-sm"
                 />
-                <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity rounded-xl flex items-center justify-center gap-3">
+                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity rounded-lg flex items-center justify-center gap-2">
                   <button
                     type="button"
                     onClick={(e) => { e.stopPropagation(); fileInputRef.current?.click(); }}
-                    className="px-4 py-2 bg-white/10 backdrop-blur border border-white/20 rounded-xl text-white text-sm font-semibold hover:bg-white/20 transition-all flex items-center gap-2"
+                    className="px-3 py-1.5 bg-white border border-gray-200 hover:bg-gray-50 rounded-lg text-gray-900 text-xs font-semibold hover:bg-white transition-all flex items-center gap-1.5"
                   >
-                    <FileImage size={14} /> Change
+                    <FileImage size={12} /> Change
                   </button>
                   <button
                     type="button"
                     onClick={(e) => { e.stopPropagation(); clearImage(); }}
-                    className="px-4 py-2 bg-red-500/20 backdrop-blur border border-red-500/30 rounded-xl text-red-300 text-sm font-semibold hover:bg-red-500/30 transition-all flex items-center gap-2"
+                    className="px-3 py-1.5 bg-white border border-red-200 hover:bg-red-50 rounded-lg text-red-650 text-xs font-semibold hover:bg-white transition-all flex items-center gap-1.5"
                   >
-                    <X size={14} /> Remove
+                    <X size={12} /> Remove
                   </button>
                 </div>
-                <div className="mt-3 text-xs text-gray-400 truncate">{selectedFile?.name}</div>
+                <div className="mt-3 text-xs text-gray-500 truncate">{selectedFile?.name}</div>
               </div>
             ) : (
               <div className="flex flex-col items-center gap-4 py-4">
-                <div className="h-16 w-16 rounded-2xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center">
-                  <Upload size={28} className="text-purple-400" />
+                <div className="h-14 w-14 rounded-xl bg-gray-50 border border-gray-200 flex items-center justify-center">
+                  <Upload size={22} className="text-gray-500" />
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-gray-200">
+                  <p className="text-xs font-semibold text-gray-800">
                     Drop your photo here or{" "}
-                    <span className="text-purple-400 underline underline-offset-2">browse</span>
+                    <span className="text-black underline underline-offset-2 cursor-pointer font-bold">browse</span>
                   </p>
-                  <p className="text-xs text-gray-500 mt-1">JPEG, PNG, WebP, GIF · Max 10 MB</p>
+                  <p className="text-[10px] text-gray-500 mt-1">JPEG, PNG, WebP, GIF · Max 10 MB</p>
                 </div>
               </div>
             )}
           </div>
 
           {/* Options */}
-          <div className="glass-card p-5 border border-white/[0.08] space-y-4">
-            <h2 className="text-sm font-bold text-white flex items-center gap-2">
-              <Sparkles size={14} className="text-purple-400" />
+          <div className="bg-white border border-gray-200 rounded-xl p-5 shadow-sm space-y-4">
+            <h2 className="text-xs font-bold text-gray-900 flex items-center gap-2 uppercase tracking-wider border-b border-gray-100 pb-2">
+              <Sparkles size={12} className="text-black" />
               Post Options
             </h2>
 
             {/* Tone */}
             <div className="space-y-1">
-              <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Default Tone</label>
+              <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block">Default Tone</label>
               <select
                 value={tone}
                 onChange={(e) => setTone(e.target.value)}
-                className="w-full px-4 py-2.5 bg-black/40 border border-white/[0.08] rounded-xl text-white focus:outline-none focus:border-purple-500/60 text-sm"
+                className="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-gray-900 focus:outline-none focus:ring-2 focus:ring-black text-sm cursor-pointer"
               >
-                <option value="professional" className="bg-[#12131a]">Professional</option>
-                <option value="casual" className="bg-[#12131a]">Casual</option>
-                <option value="bold" className="bg-[#12131a]">Bold / Edgy</option>
-                <option value="storyteller" className="bg-[#12131a]">Storyteller</option>
-                <option value="educational" className="bg-[#12131a]">Educational</option>
+                <option value="professional">Professional</option>
+                <option value="casual">Casual</option>
+                <option value="bold">Bold / Edgy</option>
+                <option value="storyteller">Storyteller</option>
+                <option value="educational">Educational</option>
               </select>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               {/* Industry */}
               <div className="space-y-1">
-                <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Industry</label>
+                <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block">Industry</label>
                 <input
                   type="text"
                   placeholder="e.g., Technology"
                   value={industry}
                   onChange={(e) => setIndustry(e.target.value)}
-                  className="w-full px-3 py-2.5 bg-black/40 border border-white/[0.08] rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-purple-500/60 text-sm"
+                  className="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-black text-sm"
                 />
               </div>
               {/* Audience */}
               <div className="space-y-1">
-                <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Audience</label>
+                <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block">Audience</label>
                 <input
                   type="text"
                   placeholder="e.g., Tech Leads"
                   value={audience}
                   onChange={(e) => setAudience(e.target.value)}
-                  className="w-full px-3 py-2.5 bg-black/40 border border-white/[0.08] rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-purple-500/60 text-sm"
+                  className="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-black text-sm"
                 />
               </div>
             </div>
@@ -286,16 +281,16 @@ export default function CustomImagePost() {
           <button
             type="submit"
             disabled={loading || !selectedFile}
-            className="w-full py-3 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 active:scale-[0.98] text-white font-semibold rounded-xl transition-all shadow-lg shadow-purple-600/20 hover:shadow-purple-600/35 flex items-center justify-center gap-2 disabled:opacity-50 disabled:pointer-events-none"
+            className="w-full py-2.5 bg-black hover:bg-neutral-850 active:scale-[0.98] text-white font-semibold rounded-lg transition-all flex items-center justify-center gap-2 disabled:opacity-40 text-sm"
           >
             {loading ? (
               <>
-                <div className="h-5 w-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                <div className="h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
                 <span>Running Vision AI Pipeline...</span>
               </>
             ) : (
               <>
-                <Sparkles size={16} />
+                <Sparkles size={14} />
                 <span>Analyze & Generate Post</span>
               </>
             )}
@@ -305,18 +300,18 @@ export default function CustomImagePost() {
         {/* Right Panel — Result */}
         <div className="lg:col-span-7 space-y-6">
           {error && (
-            <div className="p-4 bg-red-500/10 border border-red-500/20 rounded-2xl flex items-center gap-3 text-red-400 text-sm">
-              <AlertCircle size={18} />
+            <div className="p-4 bg-red-50 border border-red-100 rounded-lg flex items-center gap-3 text-red-650 text-sm">
+              <AlertCircle size={16} className="flex-shrink-0" />
               <span>{error}</span>
             </div>
           )}
 
           {!generatedPost && !loading && (
-            <div className="glass-card p-12 border border-white/[0.08] text-center flex flex-col items-center justify-center min-h-[450px]">
-              <div className="p-5 bg-white/[0.02] border border-white/[0.05] rounded-2xl mb-5">
-                <ImageIcon size={36} className="text-gray-600" />
+            <div className="bg-white border border-gray-200 rounded-xl p-12 text-center flex flex-col items-center justify-center min-h-[450px] shadow-sm">
+              <div className="p-4 bg-gray-55 border border-gray-150 rounded-xl mb-4 text-gray-400">
+                <ImageIcon size={28} />
               </div>
-              <h3 className="text-base font-bold text-gray-400">Vision Analysis System</h3>
+              <h3 className="text-sm font-bold text-gray-900">Vision Analysis System</h3>
               <p className="text-xs text-gray-500 mt-2 max-w-xs leading-relaxed">
                 Upload your achievement certificate, launch photo, or office team picture to extract metrics, identify context, and generate creative copies.
               </p>
@@ -324,72 +319,68 @@ export default function CustomImagePost() {
           )}
 
           {loading && (
-            <div className="glass-card p-12 border border-white/[0.08] text-center flex flex-col items-center justify-center min-h-[450px] space-y-4">
-              <Sparkles size={36} className="text-purple-500/50 animate-bounce" />
+            <div className="bg-white border border-gray-200 rounded-xl p-12 text-center flex flex-col items-center justify-center min-h-[450px] space-y-4 shadow-sm">
+              <Sparkles size={28} className="text-gray-400 animate-bounce" />
               <div className="space-y-1">
-                <h3 className="text-base font-bold text-gray-400">Processing Pipeline...</h3>
-                <p className="text-xs text-gray-500 max-w-xs mx-auto">
+                <h3 className="text-sm font-bold text-gray-900">Processing Pipeline...</h3>
+                <p className="text-xs text-gray-500 max-w-xs mx-auto leading-relaxed">
                   Running object scanners, transcribing text patterns, analyzing context settings, and framing copywriting options.
                 </p>
-              </div>
-              <div className="w-full max-w-xs bg-white/5 h-1 rounded-full overflow-hidden">
-                <div className="bg-purple-500 h-full rounded-full animate-pulse" style={{ width: "70%" }}></div>
               </div>
             </div>
           )}
 
           {generatedPost && (
             <div className="space-y-6">
-
               {/* Vision AI Scanned Analysis Cards */}
-              <div className="glass-card border border-white/[0.08] p-5 space-y-4">
-                <h3 className="text-xs font-bold text-purple-400 uppercase tracking-widest flex items-center gap-2">
+              <div className="bg-white border border-gray-200 rounded-xl p-5 space-y-4 shadow-sm">
+                <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider flex items-center gap-2 border-b border-gray-100 pb-2">
                   <Search size={14} /> Scanned Vision Metrics
                 </h3>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {/* Detected Objects */}
-                  <div className="p-3 bg-white/[0.02] border border-white/[0.04] rounded-xl space-y-1">
-                    <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">Detected Objects</span>
+                  <div className="p-3 bg-gray-50 border border-gray-200 rounded-lg space-y-1">
+                    <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block">Detected Objects</span>
                     <div className="flex flex-wrap gap-1.5 pt-1">
                       {generatedPost.vision_analysis?.detected_objects?.length > 0 ? (
                         generatedPost.vision_analysis.detected_objects.map((obj, i) => (
-                          <span key={i} className="text-[11px] bg-purple-500/10 text-purple-300 px-2 py-0.5 rounded-full border border-purple-500/20 font-medium capitalize">
+                          <span key={i} className="text-[10px] bg-gray-205 text-gray-800 px-2 py-0.5 rounded-full border border-gray-300 font-medium capitalize">
                             {obj}
                           </span>
                         ))
                       ) : (
-                        <span className="text-xs text-gray-500 italic">No specific objects isolated</span>
+                        <span className="text-xs text-gray-500 italic font-medium">No specific objects isolated</span>
                       )}
                     </div>
                   </div>
 
                   {/* OCR Text */}
-                  <div className="p-3 bg-white/[0.02] border border-white/[0.04] rounded-xl space-y-1">
-                    <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block flex items-center gap-1">
-                      <FileText size={10} /> Extracted Text (OCR)
+                  <div className="p-3 bg-gray-50 border border-gray-200 rounded-lg space-y-1">
+                    <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block flex items-center gap-1">
+                      Extracted Text (OCR)
                     </span>
-                    <p className="text-xs text-gray-200 mt-1 truncate">
+                    <p className="text-xs text-gray-850 mt-1 truncate font-medium">
                       {generatedPost.vision_analysis?.ocr_text || (
-                        <span className="text-gray-500 italic">No text found in photo</span>
+                        <span className="text-gray-550 italic font-normal">No text found in photo</span>
                       )}
                     </p>
                   </div>
 
                   {/* Context setting */}
-                  <div className="p-3 bg-white/[0.02] border border-white/[0.04] rounded-xl space-y-1">
-                    <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">Environment & Context</span>
-                    <p className="text-xs text-gray-200 mt-1 font-medium capitalize">
+                  <div className="p-3 bg-gray-50 border border-gray-200 rounded-lg space-y-1">
+                    <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block">Environment & Context</span>
+                    <p className="text-xs text-gray-850 mt-1 font-semibold capitalize">
                       {generatedPost.vision_analysis?.context || "Professional scene"}
                     </p>
                   </div>
 
                   {/* Achievement / Event recognized */}
-                  <div className="p-3 bg-white/[0.02] border border-white/[0.04] rounded-xl space-y-1">
-                    <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block flex items-center gap-1">
-                      <Award size={10} /> Recognized Event/milestone
+                  <div className="p-3 bg-gray-50 border border-gray-200 rounded-lg space-y-1">
+                    <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block flex items-center gap-1">
+                      Recognized Milestone
                     </span>
-                    <p className="text-xs text-gray-200 mt-1 font-medium">
+                    <p className="text-xs text-gray-850 mt-1 font-semibold">
                       {generatedPost.vision_analysis?.achievement_or_event || "General Career update"}
                     </p>
                   </div>
@@ -397,20 +388,19 @@ export default function CustomImagePost() {
               </div>
 
               {/* Main Copywriting Panel */}
-              <div className="glass-card border border-white/[0.08] overflow-hidden shadow-2xl p-6 space-y-6">
-                
+              <div className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-sm p-6 space-y-5">
                 {/* Style Tabs */}
-                <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4 pb-4 border-b border-white/5">
-                  <div className="flex flex-wrap gap-1 bg-black/40 p-1 rounded-xl border border-white/5">
+                <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4 pb-4 border-b border-gray-100">
+                  <div className="flex flex-wrap gap-1 bg-gray-50 p-1 rounded-lg border border-gray-200">
                     {["professional", "storytelling", "short", "viral"].map((style) => (
                       <button
                         key={style}
                         type="button"
                         onClick={() => setSelectedStyle(style)}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all capitalize ${
+                        className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all capitalize ${
                           selectedStyle === style
-                            ? "bg-purple-600 text-white shadow-md"
-                            : "text-gray-400 hover:text-gray-200"
+                            ? "bg-white text-gray-900 border border-gray-250/20 shadow-sm"
+                            : "text-gray-550 hover:text-gray-900"
                         }`}
                       >
                         {style}
@@ -422,17 +412,17 @@ export default function CustomImagePost() {
                     <button
                       type="button"
                       onClick={handleCopy}
-                      className="p-2 bg-white/5 border border-white/5 hover:bg-white/10 rounded-xl text-gray-300 hover:text-white transition-all flex items-center gap-1.5 text-xs font-semibold"
+                      className="px-3 py-1.5 bg-white border border-gray-200 hover:bg-gray-50 rounded-lg text-gray-700 hover:text-gray-900 transition-all flex items-center gap-1.5 text-xs font-semibold"
                     >
-                      {copied ? <Check size={14} className="text-green-400" /> : <Copy size={14} />}
+                      {copied ? <Check size={12} className="text-green-600" /> : <Copy size={12} />}
                       {copied ? "Copied!" : "Copy Post"}
                     </button>
                     <button
                       type="button"
                       onClick={() => setScheduleModalOpen(true)}
-                      className="p-2 bg-purple-600/20 border border-purple-500/20 hover:bg-purple-600/30 rounded-xl text-purple-300 hover:text-purple-200 transition-all flex items-center gap-1.5 text-xs font-semibold"
+                      className="px-3 py-1.5 bg-black hover:bg-neutral-850 rounded-lg text-white transition-all flex items-center gap-1.5 text-xs font-semibold"
                     >
-                      <Calendar size={14} />
+                      <Calendar size={12} />
                       Schedule Post
                     </button>
                   </div>
@@ -440,14 +430,14 @@ export default function CustomImagePost() {
 
                 {/* Edit Area */}
                 <div className="space-y-2">
-                  <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest block flex items-center gap-1.5">
-                    <FileText size={12} /> Post Content Editor (Editable)
+                  <label className="text-[10px] font-bold text-gray-500 uppercase tracking-widest block flex items-center gap-1.5">
+                    Post Content Editor (Editable)
                   </label>
                   <textarea
                     value={editedContent}
                     onChange={(e) => setEditedContent(e.target.value)}
-                    rows={12}
-                    className="w-full p-4 bg-black/40 border border-white/[0.08] focus:border-purple-500/60 focus:ring-1 focus:ring-purple-500/60 rounded-xl text-sm text-gray-200 focus:outline-none font-sans leading-relaxed resize-y"
+                    rows={10}
+                    className="w-full p-4 bg-white border border-gray-300 focus:border-black focus:ring-1 focus:ring-black rounded-lg text-sm text-gray-800 focus:outline-none font-sans leading-relaxed resize-y"
                     placeholder="AI generated text goes here..."
                   />
                   <div className="flex justify-between items-center text-[10px] text-gray-500 px-1">
@@ -465,27 +455,27 @@ export default function CustomImagePost() {
       {scheduleModalOpen && (
         <div className="fixed inset-0 flex items-center justify-center z-50 p-4">
           <div
-            className="fixed inset-0 bg-black/70 backdrop-blur-sm"
+            className="fixed inset-0 bg-black/30 backdrop-blur-none"
             onClick={() => setScheduleModalOpen(false)}
           />
-          <div className="glass-card w-full max-w-md p-6 border border-white/10 shadow-2xl z-10 relative">
-            <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
-              <Calendar size={18} className="text-purple-400" />
+          <div className="bg-white w-full max-w-md p-6 border border-gray-200 rounded-xl shadow-lg z-10 relative">
+            <h3 className="text-sm font-bold text-gray-900 mb-4 flex items-center gap-2 uppercase tracking-wider border-b border-gray-100 pb-2">
+              <Calendar size={16} className="text-black" />
               Schedule this Post
             </h3>
 
             {scheduleSuccess ? (
               <div className="text-center py-6 space-y-3">
-                <Check size={28} className="text-green-400 mx-auto" />
-                <h4 className="text-white font-bold">Successfully Scheduled!</h4>
-                <p className="text-xs text-gray-400">
+                <Check size={24} className="text-green-600 mx-auto" />
+                <h4 className="text-gray-900 font-bold">Successfully Scheduled!</h4>
+                <p className="text-xs text-gray-500">
                   Your post with the uploaded image will publish automatically.
                 </p>
               </div>
             ) : (
               <form onSubmit={handleSchedule} className="space-y-4">
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                  <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block">
                     Post Title
                   </label>
                   <input
@@ -493,12 +483,12 @@ export default function CustomImagePost() {
                     required
                     value={scheduleTitle}
                     onChange={(e) => setScheduleTitle(e.target.value)}
-                    className="w-full px-4 py-2 bg-black/40 border border-white/[0.08] rounded-xl text-white text-sm"
+                    className="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-gray-900 text-sm focus:outline-none focus:ring-2 focus:ring-black"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                  <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block">
                     Scheduled Date & Time
                   </label>
                   <input
@@ -506,22 +496,22 @@ export default function CustomImagePost() {
                     required
                     value={scheduleTime}
                     onChange={(e) => setScheduleTime(e.target.value)}
-                    className="w-full px-4 py-2 bg-black/40 border border-white/[0.08] rounded-xl text-white text-sm cursor-pointer"
+                    className="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-gray-900 text-sm focus:outline-none focus:ring-2 focus:ring-black cursor-pointer"
                   />
                 </div>
 
-                <div className="flex gap-3 justify-end pt-4 border-t border-white/5">
+                <div className="flex gap-2 justify-end pt-4 border-t border-gray-100">
                   <button
                     type="button"
                     onClick={() => setScheduleModalOpen(false)}
-                    className="px-4 py-2 bg-white/5 border border-white/5 hover:bg-white/10 text-gray-400 hover:text-white rounded-xl text-sm font-semibold transition-all"
+                    className="px-4 py-2 border border-gray-200 text-gray-600 hover:bg-gray-55 rounded-lg text-xs font-semibold transition-all"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={scheduling}
-                    className="px-4 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white rounded-xl text-sm font-semibold shadow-lg shadow-purple-600/10 flex items-center gap-1.5 disabled:opacity-50"
+                    className="px-4 py-2 bg-black hover:bg-neutral-850 text-white rounded-lg text-xs font-semibold shadow-sm flex items-center gap-1.5 disabled:opacity-40"
                   >
                     {scheduling ? (
                       <div className="h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin" />

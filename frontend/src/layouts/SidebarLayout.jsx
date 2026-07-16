@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import {
@@ -22,6 +22,15 @@ export const SidebarLayout = ({ children }) => {
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
 
+  // Prevent background scrolling when mobile menu is open
+  useEffect(() => {
+    if (mobileOpen) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "unset";
+    }
+  }, [mobileOpen]);
+
   const menuItems = [
     { name: "Dashboard", path: "/", icon: LayoutDashboard },
     { name: "AI Generator", path: "/generate", icon: Sparkles },
@@ -30,8 +39,7 @@ export const SidebarLayout = ({ children }) => {
     { name: "Scheduled Posts", path: "/posts", icon: Clock },
     { name: "Analytics", path: "/analytics", icon: BarChart3 },
     { name: "Settings & Profile", path: "/settings", icon: Settings },
-    // Show admin page if email contains admin (or for demo purposes)
-    { name: "Admin Panel", path: "/admin", icon: Shield },
+    ...(user?.is_admin ? [{ name: "Admin Panel", path: "/admin", icon: Shield }] : []),
   ];
 
   const handleLogout = () => {
@@ -39,23 +47,28 @@ export const SidebarLayout = ({ children }) => {
     navigate("/login");
   };
 
-  const navLinks = (onLinkClick = () => {}) => (
-    <nav className="space-y-1.5 px-4 flex-1">
+  const renderNavLinks = (onLinkClick = () => {}) => (
+    <nav className="space-y-1 px-3 flex-1 mt-4">
       {menuItems.map((item) => {
         const Icon = item.icon;
         const isActive = location.pathname === item.path;
+        
         return (
           <Link
             key={item.name}
             to={item.path}
             onClick={onLinkClick}
-            className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 ${
+            className={`flex items-center gap-3 px-3 py-2.5 text-sm transition-all duration-200 rounded-lg group ${
               isActive
-                ? "bg-purple-600/20 text-purple-200 border-l-4 border-purple-500 shadow-lg shadow-purple-500/5"
-                : "text-gray-400 hover:text-gray-200 hover:bg-white/[0.04]"
+                ? "bg-linkedin-card text-linkedin-blue font-semibold shadow-sm"
+                : "text-white/80 font-medium hover:bg-white/10 hover:text-white"
             }`}
           >
-            <Icon size={18} className={isActive ? "text-purple-400" : "text-gray-400"} />
+            <Icon 
+              size={18} 
+              className={isActive ? "text-linkedin-blue" : "text-white/60 group-hover:text-white transition-colors"} 
+              strokeWidth={isActive ? 2.5 : 2}
+            />
             {item.name}
           </Link>
         );
@@ -64,45 +77,41 @@ export const SidebarLayout = ({ children }) => {
   );
 
   return (
-    <div className="flex min-h-screen bg-[#07080d]">
-      {/* Background Orbs */}
-      <div className="glowing-orbs">
-        <div className="orb-1" />
-        <div className="orb-2" />
-      </div>
-
-      {/* Desktop Sidebar */}
-      <aside className="hidden md:flex flex-col w-64 glass-panel border-r border-white/5 h-screen sticky top-0">
+    <div className="flex min-h-screen bg-linkedin-bg text-linkedin-text-primary font-sans">
+      
+      {/* ================= DESKTOP SIDEBAR ================= */}
+      <aside className="hidden md:flex flex-col w-64 bg-linkedin-blue border-r border-white/10 h-screen sticky top-0 shadow-sm z-10">
+        
         {/* Brand Logo */}
-        <div className="p-6 flex items-center gap-3 border-b border-white/5">
-          <div className="h-9 w-9 rounded-lg bg-gradient-to-tr from-purple-600 to-blue-500 flex items-center justify-center font-bold text-white text-lg shadow-lg shadow-purple-500/20">
-            L
+        <div className="h-16 px-6 flex items-center gap-3 border-b border-white/10">
+          <div className="h-8 w-8 rounded-lg bg-white flex items-center justify-center text-linkedin-blue shadow-sm">
+            <Sparkles size={16} fill="#0229bf" className="text-linkedin-blue" />
           </div>
-          <div>
-            <h1 className="text-base font-bold text-white tracking-tight m-0 leading-none">
+          <div className="flex flex-col">
+            <h1 className="text-[15px] font-bold text-white tracking-tight leading-none">
               LinkAuto AI
             </h1>
-            <span className="text-[10px] text-gray-500 font-semibold tracking-wider uppercase">
+            <span className="text-[10px] text-white/70 font-medium tracking-wide mt-0.5 uppercase">
               Posting Agent
             </span>
           </div>
         </div>
 
-        {/* Navigation links */}
-        <div className="py-6 flex-1 flex flex-col justify-between overflow-y-auto">
-          {navLinks()}
+        {/* Navigation */}
+        <div className="flex-1 flex flex-col justify-between overflow-y-auto pb-6">
+          {renderNavLinks()}
 
           {/* User Profile Footer */}
           <div className="px-4 mt-6">
-            <div className="p-3 bg-white/[0.02] border border-white/[0.05] rounded-2xl flex items-center gap-3 mb-3">
-              <div className="h-9 w-9 rounded-full bg-purple-500/20 flex items-center justify-center border border-purple-500/30">
-                <User size={16} className="text-purple-400" />
+            <div className="p-3 bg-white/10 rounded-xl flex items-center gap-3 mb-2 border border-white/10 shadow-sm">
+              <div className="h-9 w-9 rounded-full bg-white/10 border border-white/20 flex items-center justify-center shadow-sm">
+                <User size={16} className="text-white/90" />
               </div>
               <div className="flex-1 min-w-0">
-                <h4 className="text-xs font-semibold text-gray-200 truncate m-0">
+                <h4 className="text-sm font-semibold text-white truncate">
                   {user?.full_name || "LinkedIn Creator"}
                 </h4>
-                <p className="text-[10px] text-gray-500 truncate">
+                <p className="text-xs text-white/70 truncate">
                   {user?.email || "creator@example.com"}
                 </p>
               </div>
@@ -110,94 +119,102 @@ export const SidebarLayout = ({ children }) => {
 
             <button
               onClick={handleLogout}
-              className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-red-400 hover:bg-red-500/10 hover:text-red-300 transition-all duration-200"
+              className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-white/80 hover:bg-red-500/20 hover:text-red-200 transition-colors group"
             >
-              <LogOut size={18} />
+              <LogOut size={18} className="text-white/75 group-hover:text-red-200 transition-colors" />
               Logout
             </button>
           </div>
         </div>
       </aside>
 
-      {/* Mobile Header & Sidebar */}
+      {/* ================= MOBILE LAYOUT ================= */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        <header className="md:hidden flex items-center justify-between p-4 glass-panel border-b border-white/5 sticky top-0 z-30">
-          <div className="flex items-center gap-2">
-            <div className="h-8 w-8 rounded-lg bg-gradient-to-tr from-purple-600 to-blue-500 flex items-center justify-center font-bold text-white text-md">
-              L
+        
+        {/* Mobile Header */}
+        <header className="md:hidden h-16 flex items-center justify-between px-4 bg-linkedin-card border-b border-linkedin-border-light sticky top-0 z-30 shadow-sm">
+          <div className="flex items-center gap-2.5">
+            <div className="h-8 w-8 rounded-lg bg-linkedin-blue flex items-center justify-center text-white shadow-sm">
+              <Sparkles size={16} fill="white" />
             </div>
-            <h2 className="text-sm font-bold text-white tracking-tight m-0">
+            <h2 className="text-[15px] font-bold text-linkedin-text-primary tracking-tight">
               LinkAuto AI
             </h2>
           </div>
           <button
             onClick={() => setMobileOpen(!mobileOpen)}
-            className="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/5 focus:outline-none"
+            aria-label="Toggle menu"
+            className="p-2 rounded-md text-linkedin-text-secondary hover:bg-linkedin-bg hover:text-linkedin-text-primary transition-colors"
           >
             {mobileOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
         </header>
 
-        {/* Mobile Drawer Overlay */}
-        {mobileOpen && (
-          <div
-            className="md:hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-40"
-            onClick={() => setMobileOpen(false)}
-          />
-        )}
+        <div
+          className={`md:hidden fixed inset-0 bg-black/40 backdrop-blur-sm z-40 transition-opacity duration-300 ${
+            mobileOpen ? "opacity-100 visible" : "opacity-0 invisible"
+          }`}
+          onClick={() => setMobileOpen(false)}
+        />
 
-        {/* Mobile Drawer Menu */}
+        {/* Mobile Drawer */}
         <aside
-          className={`md:hidden fixed top-0 bottom-0 left-0 w-64 glass-panel border-r border-white/5 z-50 flex flex-col transition-transform duration-300 ${
-            mobileOpen ? "translate-x-0" : "-translate-x-full"
+          className={`md:hidden fixed top-0 bottom-0 left-0 w-[280px] bg-linkedin-blue border-r border-white/10 z-50 flex flex-col transition-transform duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] ${
+            mobileOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full"
           }`}
         >
-          <div className="p-4 flex items-center justify-between border-b border-white/5">
-            <div className="flex items-center gap-2">
-              <div className="h-8 w-8 rounded-lg bg-gradient-to-tr from-purple-600 to-blue-500 flex items-center justify-center font-bold text-white text-md">
-                L
+          <div className="h-16 px-4 flex items-center justify-between border-b border-white/10">
+            <div className="flex items-center gap-2.5">
+              <div className="h-8 w-8 rounded-lg bg-white flex items-center justify-center text-linkedin-blue shadow-sm">
+                <Sparkles size={16} fill="#0229bf" className="text-linkedin-blue" />
               </div>
-              <h2 className="text-sm font-bold text-white m-0">LinkAuto AI</h2>
+              <h2 className="text-[15px] font-bold text-white">LinkAuto AI</h2>
             </div>
             <button
               onClick={() => setMobileOpen(false)}
-              className="p-1.5 rounded-lg text-gray-400 hover:text-white focus:outline-none"
+              aria-label="Close menu"
+              className="p-2 rounded-md text-white/80 hover:bg-white/10 hover:text-white transition-colors"
             >
               <X size={20} />
             </button>
           </div>
 
-          <div className="py-4 flex-1 flex flex-col justify-between overflow-y-auto">
-            {navLinks(() => setMobileOpen(false))}
+          <div className="flex-1 flex flex-col justify-between overflow-y-auto py-4">
+            {renderNavLinks(() => setMobileOpen(false))}
 
             <div className="px-4 mt-6">
-              <div className="p-3 bg-white/[0.02] border border-white/[0.05] rounded-xl flex items-center gap-3 mb-3">
-                <div className="h-8 w-8 rounded-full bg-purple-500/20 flex items-center justify-center">
-                  <User size={14} className="text-purple-400" />
+              <div className="p-3 bg-white/10 rounded-xl flex items-center gap-3 mb-2 border border-white/10 shadow-sm">
+                <div className="h-9 w-9 rounded-full bg-white/10 border border-white/20 flex items-center justify-center shadow-sm">
+                  <User size={16} className="text-white/90" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <h4 className="text-xs font-semibold text-gray-200 truncate m-0">
-                    {user?.full_name}
+                  <h4 className="text-sm font-semibold text-white truncate">
+                    {user?.full_name || "LinkedIn Creator"}
                   </h4>
-                  <p className="text-[9px] text-gray-500 truncate">{user?.email}</p>
+                  <p className="text-xs text-white/70 truncate">
+                    {user?.email || "creator@example.com"}
+                  </p>
                 </div>
               </div>
 
               <button
                 onClick={handleLogout}
-                className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-red-400 hover:bg-red-500/10 hover:text-red-300 transition-all duration-200"
+                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-white/80 hover:bg-red-500/20 hover:text-red-200 transition-colors group"
               >
-                <LogOut size={18} />
+                <LogOut size={18} className="text-white/75 group-hover:text-red-200 transition-colors" />
                 Logout
               </button>
             </div>
           </div>
         </aside>
 
-        {/* Main Content Area */}
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 z-10">
-          <div className="max-w-6xl mx-auto">{children}</div>
+        {/* ================= MAIN CONTENT ================= */}
+        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+          <div className="max-w-6xl mx-auto w-full">
+            {children}
+          </div>
         </main>
+
       </div>
     </div>
   );

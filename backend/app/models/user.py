@@ -33,6 +33,11 @@ class User(Base):
         default=False
     )
 
+    is_admin: Mapped[bool] = mapped_column(
+        Boolean,
+        default=False
+    )
+
     linkedin_token: Mapped[Optional[str]] = mapped_column(
         String(1000),
         nullable=True
