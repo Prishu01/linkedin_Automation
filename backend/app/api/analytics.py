@@ -8,6 +8,7 @@ from app.models.user import User
 from app.schemas.analytics import AnalyticsResponse, AnalyticsUpdate
 from app.repositories.analytics_repository import AnalyticsRepository
 from app.repositories.post_repository import PostRepository
+from app.services.post_service import PostService
 
 router = APIRouter(
     prefix="/analytics",
@@ -53,6 +54,27 @@ def update_post_metrics(
         shares=metrics.shares,
         impressions=metrics.impressions
     )
+
+
+@router.post("/sync")
+def sync_analytics_with_linkedin(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """
+    Refreshes likes/comments for the user's published posts by querying
+    LinkedIn's Social Actions API. Returns how many posts were updated and
+    how many couldn't be fetched (e.g. the app's LinkedIn access tier doesn't
+    expose social actions, or the post hasn't received engagement yet).
+    """
+    service = PostService(db)
+    result = service.sync_analytics_from_linkedin(current_user.id)
+    if not result["available"]:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No LinkedIn account is connected. Add your LinkedIn token in Settings first."
+        )
+    return result
 
 
 @router.get("/dashboard")

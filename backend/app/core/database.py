@@ -6,7 +6,8 @@ from app.core.config import settings
 
 engine = create_engine(
     settings.database_url,
-    echo=False
+    echo=False,
+    pool_pre_ping=True
 )
 
 SessionLocal = sessionmaker(

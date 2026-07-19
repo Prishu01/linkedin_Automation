@@ -24,18 +24,25 @@ class PostRepository:
 
     def create(self, post: Post) -> Post:
         self.db.add(post)
-        self.db.commit()
+        self._commit()
         self.db.refresh(post)
         return post
 
     def update(self, post: Post) -> Post:
-        self.db.commit()
+        self._commit()
         self.db.refresh(post)
         return post
 
     def delete(self, post: Post) -> None:
         self.db.delete(post)
-        self.db.commit()
+        self._commit()
+
+    def _commit(self) -> None:
+        try:
+            self.db.commit()
+        except Exception:
+            self.db.rollback()
+            raise
 
     def get_pending_posts(self) -> List[Post]:
         """

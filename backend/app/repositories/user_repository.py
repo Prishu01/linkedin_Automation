@@ -1,4 +1,5 @@
 from typing import Optional
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.models.user import User
@@ -16,9 +17,16 @@ class UserRepository:
             .first()
         )
 
+    def get_by_id(self, user_id: int) -> Optional[User]:
+        return self.db.query(User).filter(User.id == user_id).first()
+
     def create(self, user: User) -> User:
         self.db.add(user)
-        self.db.commit()
+        try:
+            self.db.commit()
+        except IntegrityError:
+            self.db.rollback()
+            raise ValueError("Email already registered.")
         self.db.refresh(user)
 
         return user

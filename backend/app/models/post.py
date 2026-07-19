@@ -15,6 +15,7 @@ class Post(Base):
     image_url: Mapped[Optional[str]] = mapped_column(String(1024), nullable=True)
     scheduled_time: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     status: Mapped[str] = mapped_column(String(50), default="DRAFT")  # DRAFT, SCHEDULED, POSTED, FAILED
+    linkedin_post_urn: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 
     # Relationships

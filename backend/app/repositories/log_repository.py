@@ -10,7 +10,11 @@ class LogRepository:
 
     def create(self, log: Log) -> Log:
         self.db.add(log)
-        self.db.commit()
+        try:
+            self.db.commit()
+        except Exception:
+            self.db.rollback()
+            raise
         self.db.refresh(log)
         return log
 

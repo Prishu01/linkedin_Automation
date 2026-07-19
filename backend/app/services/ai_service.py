@@ -57,6 +57,8 @@ class AIService:
         }
         selected_tone = tone_guidelines.get(tone.lower(), tone_guidelines["professional"])
 
+        search_context = self._search_topic_context(topic, industry)
+
         system_prompt = self._build_system_prompt()
         prompt = self._build_user_prompt(
             topic=topic,
@@ -67,6 +69,7 @@ class AIService:
             include_emojis=include_emojis,
             include_hashtags=include_hashtags,
             include_cta=include_cta,
+            search_context=search_context,
         )
 
         has_hf_token = getattr(settings, "huggingface_api_key", None) or os.environ.get("HUGGINGFACE_API_KEY", "")
@@ -129,6 +132,39 @@ class AIService:
             topic, industry, audience, tone, include_emojis, include_hashtags, include_cta, include_image, include_caption, base_url=base_url
         )
 
+    # ---------- Web research ----------
+
+    @staticmethod
+    def _search_topic_context(topic: str, industry: str, max_results: int = 5) -> str:
+        """
+        Runs a quick live web search on the topic before generation so the post
+        can be grounded in real, current information (recent stats, developments,
+        named tools/reports) instead of relying only on the model's static training
+        data. Best-effort: any failure (network, rate limit, no results) returns ""
+        so generation still proceeds via the model's own knowledge.
+        """
+        try:
+            from ddgs import DDGS
+
+            query = f"{topic} {industry} latest trends news"
+            with DDGS() as ddgs:
+                results = list(ddgs.text(query, max_results=max_results))
+
+            snippets = []
+            for r in results:
+                title = (r.get("title") or "").strip()
+                body = (r.get("body") or "").strip()
+                if title or body:
+                    snippets.append(f"- {title}: {body}")
+
+            context = "\n".join(snippets)
+            if context:
+                logger.info(f"Fetched web search context for topic '{topic}' ({len(snippets)} results).")
+            return context
+        except Exception as e:
+            logger.warning(f"Web search for topic context failed, proceeding without it: {e}")
+            return ""
+
     # ---------- Prompt construction ----------
 
     @staticmethod
@@ -137,6 +173,17 @@ class AIService:
             "You are a senior LinkedIn ghostwriter who has written viral posts for founders, executives, "
             "and subject-matter experts. You understand how the LinkedIn feed algorithm actually rewards "
             "content, and you optimize every post for organic reach, not just readability.\n\n"
+            "Using live web search context:\n"
+            "- The user message may include a 'Live web search results' section with real, current snippets "
+            "about the topic. When present, treat it as your primary source of truth for anything time-sensitive "
+            "— named tools, recent statistics, dates, reports, or trends — instead of relying on your own "
+            "training data, which may be outdated.\n"
+            "- Pull at least one specific, concrete detail from those snippets (a stat, a named development, a "
+            "dated trend) into the 'story' or 'value' section so the post reads as current and well-researched, "
+            "not generic. Paraphrase in your own words — never copy a snippet sentence verbatim.\n"
+            "- Do not invent statistics or cite sources that are not present in the provided snippets. If the "
+            "search context is empty or irrelevant, write from general expertise instead and stay directional "
+            "rather than inventing fake precision (no fabricated '73% of companies...' style numbers).\n\n"
             "How LinkedIn's algorithm actually behaves, and what you must do about it:\n"
             "- The first ~140 characters are shown before the '...see more' cutoff, especially on mobile. "
             "That first line must work as a complete, standalone hook — it has to earn the click to expand "
@@ -181,13 +228,16 @@ class AIService:
             "- 'full_content': the fully assembled post exactly as it should be posted, with line breaks, "
             "spacing, emojis (if requested), and hashtags at the end. No URLs.\n"
             "- 'image_prompt': a specific, content-aware visual description (15-30 words) for a companion "
-            "banner image. It should reference a concrete visual metaphor drawn from THIS post's story or "
-            "value points (not a generic industry stock-photo idea), described for a 3D vector / abstract "
+            "banner image. It must reference a concrete visual metaphor drawn from THIS post's specific story, "
+            "value points, or a real detail pulled from the search context (not a generic industry stock-photo "
+            "idea, and not reusable for any other post on the same topic), described for a 3D vector / abstract "
             "digital-art illustrator. No text, no logos, no people's faces, no literal screenshots of UI.\n"
             "- 'caption': a short, punchy 1-2 sentence overview (20-35 words) of what THIS post is actually "
-            "about — summarizing the core topic, insight, or angle for the given industry and audience. This "
-            "is a content summary, not a description of the banner image, and must not mention colors, "
-            "illustration style, or visual elements."
+            "about — summarizing the core topic, insight, or angle for the given industry and audience. Ground "
+            "it in the single most compelling fact or angle from the post (ideally the one pulled from live "
+            "search context if available), not a generic restatement of the topic name. This is a content "
+            "summary, not a description of the banner image, and must not mention colors, illustration style, "
+            "or visual elements."
         )
 
     @staticmethod
@@ -201,7 +251,14 @@ class AIService:
         include_emojis: bool,
         include_hashtags: bool,
         include_cta: bool,
+        search_context: str = "",
     ) -> str:
+        search_block = (
+            f"Live web search results for this topic (use for grounding, see system instructions):\n"
+            f"{search_context}\n\n"
+            if search_context
+            else ""
+        )
         return (
             f"Generate a LinkedIn post about '{topic}' for an audience of '{audience}' in the '{industry}' industry.\n"
             f"Copywriting style: {selected_tone}\n"
@@ -209,6 +266,7 @@ class AIService:
             f"Emojis: {'Yes, used sparingly for visual rhythm, not decoration.' if include_emojis else 'No, do not use emojis.'}\n"
             f"Hashtags: {'Yes, 3-4 specific hashtags.' if include_hashtags else 'No, do not add hashtags.'}\n"
             f"Call to action: {'Yes, one specific comment-inviting question.' if include_cta else 'No CTA, set cta to null.'}\n\n"
+            f"{search_block}"
             "Before writing, silently think of one specific, plausible scenario that grounds this topic "
             "for this exact audience — then write the post as if that scenario actually happened. "
             "Respond with the JSON object only."
@@ -356,6 +414,50 @@ No watermark,
         )
         return client.text_to_image(prompt, model=settings.huggingface_model)
 
+    # ---------- Vision fallback (object detection + captioning) ----------
+
+    @retry(stop=stop_after_attempt(2), wait=wait_exponential(multiplier=1, min=1, max=6), reraise=True)
+    def _caption_image_with_blip(self, image_bytes: bytes) -> str:
+        """
+        Describes what is actually in the uploaded image via BLIP image captioning,
+        so the generated post is grounded in this specific photo instead of a
+        generic placeholder description.
+        """
+        from huggingface_hub import InferenceClient
+
+        client = InferenceClient(
+            provider="auto",
+            api_key=settings.huggingface_api_key,
+            timeout=30,
+        )
+        output = client.image_to_text(image_bytes, model="Salesforce/blip-image-captioning-large")
+        text = getattr(output, "generated_text", None)
+        if text is None and isinstance(output, list) and output:
+            text = output[0].get("generated_text", "")
+        return (text or "").strip()
+
+    @retry(stop=stop_after_attempt(2), wait=wait_exponential(multiplier=1, min=1, max=6), reraise=True)
+    def _detect_objects_hf(self, image_bytes: bytes, threshold: float = 0.6) -> list[str]:
+        """
+        Identifies distinct objects actually present in the uploaded image via
+        DETR object detection, so captions can reference real image content.
+        """
+        from huggingface_hub import InferenceClient
+
+        client = InferenceClient(
+            provider="auto",
+            api_key=settings.huggingface_api_key,
+            timeout=30,
+        )
+        detections = client.object_detection(image_bytes, model="facebook/detr-resnet-50", threshold=threshold)
+
+        labels = []
+        for detection in detections:
+            label = getattr(detection, "label", None)
+            if label and label not in labels:
+                labels.append(label)
+        return labels[:8]
+
     # ---------- Deterministic mock fallback ----------
 
     def _generate_mock_post(
@@ -493,7 +595,10 @@ No watermark,
                 
                 vision_prompt = (
                     "You are a professional Vision AI and LinkedIn Marketing Specialist. Analyze the provided image and generate output strictly as a JSON object.\n\n"
-                    "Analyze the image for:\n"
+                    "Return a top-level 'vision_analysis' object containing:\n"
+                    "- 'topic': A short 3-6 word topic/headline naming what this image is actually about "
+                    "(e.g. 'Team Product Launch Celebration', 'New Office Workspace Tour'). This drives the "
+                    "rest of the post, so it must be specific to what's visible, not a generic label like 'Work Photo'.\n"
                     "- 'detected_objects': List of notable objects detected in the photo.\n"
                     "- 'ocr_text': Any legible text, document titles, logos, or certificate details found in the image.\n"
                     "- 'achievement_or_event': What professional event, project launch, personal milestone, award, or work setting does this show?\n"
@@ -505,15 +610,16 @@ No watermark,
                     "- 'storytelling': A compelling, narrative-driven story. Start with an emotional or curious hook, explain the journey or moment behind this image, and share key takeaways.\n"
                     "- 'short': A brief, punchy 1-2 sentence caption (under 280 chars) for fast reading.\n"
                     "- 'viral': High-readability, high-impact copy optimized for the LinkedIn algorithm: short paragraphs, high engagement hook, saveable bullet points, and high curiosity.\n\n"
-                    "Also provide:\n"
+                    "Also provide, at the top level (not inside vision_analysis):\n"
                     "- 'hashtags': 3-4 specific, high-relevance hashtags.\n"
                     "- 'cta': One engaging, comment-driving question related to the post context.\n\n"
-                    "Ensure response is a valid JSON object matching the requested schema."
+                    "Ensure response is a valid JSON object matching the requested schema: "
+                    "{ 'vision_analysis': {...}, 'captions': {...}, 'hashtags': ..., 'cta': ... }"
                 )
 
-                logger.info("Attempting Llama 3.2 Vision analysis via Groq...")
+                logger.info("Attempting Llama 4 Scout Vision analysis via Groq...")
                 response = self.groq_client.chat.completions.create(
-                    model="llama-3.2-11b-vision-preview",
+                    model="meta-llama/llama-4-scout-17b-16e-instruct",
                     messages=[
                         {
                             "role": "user",
@@ -532,10 +638,14 @@ No watermark,
                     max_tokens=1500,
                     response_format={"type": "json_object"}
                 )
-                
+
                 result = json.loads(response.choices[0].message.content)
                 result["image_url"] = image_url
-                logger.info("Llama 3.2 Vision analysis and copy generation completed successfully.")
+                vision_analysis = result.setdefault("vision_analysis", {})
+                if not vision_analysis.get("topic"):
+                    vision_analysis["topic"] = vision_analysis.get("achievement_or_event") or "Professional update"
+                result["topic"] = vision_analysis["topic"]
+                logger.info("Llama 4 Scout Vision analysis and copy generation completed successfully.")
                 return result
 
             except Exception as e:
@@ -545,30 +655,49 @@ No watermark,
         detected_objects = []
         ocr_text = ""
         image_description = "a professional work setting"
+        fallback_has_hf_token = getattr(settings, "huggingface_api_key", None) or os.environ.get("HUGGINGFACE_API_KEY", "")
 
-        # HF Object Detection
-        try:
-            detected_objects = self._detect_objects_hf(image_bytes)
-            logger.info(f"HF Detected objects: {detected_objects}")
-        except Exception as e:
-            logger.warning(f"HF Object detection failed: {e}")
+        if fallback_has_hf_token:
+            # HF Object Detection
+            try:
+                detected_objects = self._detect_objects_hf(image_bytes)
+                logger.info(f"HF Detected objects: {detected_objects}")
+            except Exception as e:
+                logger.warning(f"HF Object detection failed: {e}")
 
-        # HF Image Captioning
-        try:
-            image_description = self._caption_image_with_blip(image_bytes)
-            logger.info(f"HF Image captioning: {image_description}")
-        except Exception as e:
-            logger.warning(f"HF Image captioning failed: {e}")
+            # HF Image Captioning
+            try:
+                image_description = self._caption_image_with_blip(image_bytes)
+                logger.info(f"HF Image captioning: {image_description}")
+            except Exception as e:
+                logger.warning(f"HF Image captioning failed: {e}")
+        else:
+            logger.warning("huggingface_api_key is not configured. Skipping HF vision fallback (object detection / captioning).")
 
         # Basic heuristic OCR / text identification from caption
         words = image_description.lower().split()
         if "text" in words or "sign" in words or "writing" in words:
             ocr_text = "Some text/graphics identified in the image"
 
-        achievement_or_event = f"A professional moment demonstrating progress in the {industry} space."
-        context = f"A creative snapshot featuring: {', '.join(detected_objects) if detected_objects else 'workplace items'}."
+        achievement_or_event = (
+            f"{image_description.capitalize()} — a professional moment relevant to the {industry} space."
+            if image_description and image_description != "a professional work setting"
+            else f"A professional moment demonstrating progress in the {industry} space."
+        )
+        context = f"A creative snapshot featuring: {', '.join(detected_objects) if detected_objects else image_description}."
+
+        # Heuristic topic: prefer the caption description (trim to a short headline),
+        # falling back to the top detected object, then a generic industry label.
+        if image_description and image_description != "a professional work setting":
+            topic_words = image_description.split()
+            topic = " ".join(topic_words[:6]).capitalize()
+        elif detected_objects:
+            topic = f"{detected_objects[0].capitalize()} in {industry}"
+        else:
+            topic = f"Professional update in {industry}"
 
         vision_analysis = {
+            "topic": topic,
             "detected_objects": detected_objects,
             "ocr_text": ocr_text,
             "achievement_or_event": achievement_or_event,
@@ -582,6 +711,7 @@ No watermark,
         result = None
         user_prompt = (
             f"Generate 4 types of LinkedIn captions/posts based on the following image analysis:\n"
+            f"- Topic: {topic}\n"
             f"- Description: {image_description}\n"
             f"- Detected items: {', '.join(detected_objects)}\n"
             f"- Setting/Context: {context}\n\n"
@@ -621,6 +751,7 @@ No watermark,
         if result:
             return {
                 "image_url": image_url,
+                "topic": topic,
                 "vision_analysis": vision_analysis,
                 "captions": result.get("captions", {}),
                 "hashtags": result.get("hashtags", hashtags),
@@ -653,6 +784,7 @@ No watermark,
 
         return {
             "image_url": image_url,
+            "topic": topic,
             "vision_analysis": vision_analysis,
             "captions": captions,
             "hashtags": hashtags,

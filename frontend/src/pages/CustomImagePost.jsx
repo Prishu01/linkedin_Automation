@@ -107,7 +107,7 @@ export default function CustomImagePost() {
       });
       setGeneratedPost(data);
       setSelectedStyle("professional");
-      setScheduleTitle("Custom Image Post");
+      setScheduleTitle(data?.topic || "Custom Image Post");
     } catch (err) {
       setError(err?.response?.data?.detail || "Vision analysis failed. Please check your API keys or try again.");
       console.error(err);
@@ -337,6 +337,16 @@ export default function CustomImagePost() {
                 <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider flex items-center gap-2 border-b border-gray-100 pb-2">
                   <Search size={14} /> Scanned Vision Metrics
                 </h3>
+
+                {/* Detected Topic */}
+                <div className="p-3 bg-gray-50 border border-gray-200 rounded-lg space-y-1">
+                  <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block">Detected Topic</span>
+                  <p className="text-sm text-gray-900 mt-1 font-bold">
+                    {generatedPost.topic || generatedPost.vision_analysis?.topic || (
+                      <span className="text-gray-550 italic font-normal">No topic identified</span>
+                    )}
+                  </p>
+                </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {/* Detected Objects */}
