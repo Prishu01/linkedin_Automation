@@ -1,12 +1,14 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { postService, analyticsService } from "../services/api";
-import { TrendingUp, ThumbsUp, MessageSquare, Share2, Eye, Award, Edit3, X, Check } from "lucide-react";
+import { TrendingUp, ThumbsUp, MessageSquare, Share2, Eye, Award, Edit3, X, Check, RefreshCw } from "lucide-react";
+
+const AUTO_REFRESH_INTERVAL_MS = 60 * 1000;
 
 export default function Analytics() {
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedPost, setSelectedPost] = useState(null);
-  
+
   // Metric update fields
   const [likes, setLikes] = useState(0);
   const [comments, setComments] = useState(0);
@@ -14,11 +16,18 @@ export default function Analytics() {
   const [impressions, setImpressions] = useState(0);
   const [updating, setUpdating] = useState(false);
 
-  const fetchData = async () => {
+  // Live LinkedIn sync state
+  const [syncing, setSyncing] = useState(false);
+  const [syncMessage, setSyncMessage] = useState("");
+  const [lastSynced, setLastSynced] = useState(null);
+  const fetchDataRef = useRef(null);
+
+  const fetchData = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const publishedPosts = await postService.getPosts("POSTED");
       const analyticsList = await analyticsService.getAnalytics();
-      
+
       const combined = publishedPosts.map((p) => {
         const metrics = analyticsList.find((a) => a.post_id === p.id) || {
           likes: 0,
@@ -28,18 +37,49 @@ export default function Analytics() {
         };
         return { ...p, metrics };
       });
-      
+
       setPosts(combined);
     } catch (err) {
       console.error("Failed to load analytics datasets:", err);
     } finally {
       setLoading(false);
     }
+  }, []);
+  fetchDataRef.current = fetchData;
+
+  const handleSync = async () => {
+    setSyncing(true);
+    setSyncMessage("");
+    try {
+      const result = await analyticsService.syncAnalytics();
+      await fetchData(true);
+      setLastSynced(new Date());
+      if (result.synced > 0) {
+        setSyncMessage(`Updated live metrics for ${result.synced} post${result.synced === 1 ? "" : "s"}.`);
+      } else if (result.unavailable > 0) {
+        setSyncMessage("LinkedIn didn't return engagement data for these posts yet — this can happen if your app's LinkedIn API access doesn't include social actions, or the posts are too new.");
+      } else {
+        setSyncMessage("No published posts to sync yet.");
+      }
+    } catch (err) {
+      setSyncMessage(err?.response?.data?.detail || "Sync failed. Make sure your LinkedIn account is connected in Settings.");
+      console.error(err);
+    } finally {
+      setSyncing(false);
+    }
   };
 
   useEffect(() => {
     fetchData();
-  }, []);
+
+    // Keep the dashboard feeling live: quietly re-fetch on an interval so
+    // metrics picked up by the backend's own periodic sync show up here
+    // without the user needing to reload the page.
+    const interval = setInterval(() => {
+      fetchDataRef.current?.(true);
+    }, AUTO_REFRESH_INTERVAL_MS);
+    return () => clearInterval(interval);
+  }, [fetchData]);
 
   const openUpdateModal = (post) => {
     setSelectedPost(post);
@@ -73,12 +113,35 @@ export default function Analytics() {
     return (
     <div className="space-y-8">
       {/* Header */}
-      <div>
-        <h1 className="text-2xl font-bold text-linkedin-text-primary tracking-tight m-0">Performance Analytics</h1>
-        <p className="text-sm text-linkedin-text-secondary mt-1">
-          Review metrics, update engagement stats manually, and generate visual insights.
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-linkedin-text-primary tracking-tight m-0">Performance Analytics</h1>
+          <p className="text-sm text-linkedin-text-secondary mt-1">
+            Review metrics, sync live counts from LinkedIn, and generate visual insights.
+          </p>
+        </div>
+        <div className="flex flex-col items-start sm:items-end gap-1.5">
+          <button
+            onClick={handleSync}
+            disabled={syncing}
+            className="btn-secondary px-3 py-2 text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50"
+          >
+            <RefreshCw size={12} className={syncing ? "animate-spin" : ""} />
+            {syncing ? "Syncing with LinkedIn..." : "Sync with LinkedIn"}
+          </button>
+          {lastSynced && (
+            <span className="text-[10px] text-linkedin-text-secondary">
+              Last synced {lastSynced.toLocaleTimeString()}
+            </span>
+          )}
+        </div>
       </div>
+
+      {syncMessage && (
+        <div className="text-xs text-linkedin-text-secondary bg-linkedin-bg border border-linkedin-border-light rounded-lg px-4 py-2.5">
+          {syncMessage}
+        </div>
+      )}
 
       {loading ? (
         <div className="h-64 flex flex-col items-center justify-center gap-2">

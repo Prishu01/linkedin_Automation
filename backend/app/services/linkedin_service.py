@@ -1,6 +1,7 @@
 import os
 from abc import ABC, abstractmethod
 from typing import Optional
+from urllib.parse import quote
 import httpx
 from app.core.logger import logger
 
@@ -14,6 +15,15 @@ class BaseLinkedInClient(ABC):
         Raises an Exception if publishing fails.
         """
         pass
+
+    def fetch_engagement_metrics(self, post_urn: str) -> Optional[dict]:
+        """
+        Fetches real like/comment counts for a published post. Returns None
+        (not zeros) when metrics aren't available, so callers can distinguish
+        "no data yet" from "confirmed zero engagement" and leave existing
+        stored metrics untouched. Overridden by clients that support it.
+        """
+        return None
 
 
 class MockLinkedInClient(BaseLinkedInClient):
@@ -213,6 +223,55 @@ class OfficialLinkedInClient(BaseLinkedInClient):
             if 'post_response' in locals():
                 logger.error(f"LinkedIn error response: {post_response.text}")
             raise Exception(f"LinkedIn publishing failed: {str(e)}")
+
+    def fetch_engagement_metrics(self, post_urn: str) -> Optional[dict]:
+        """
+        Fetches real like/comment counts for a published post via LinkedIn's
+        Social Actions REST API (GET /rest/socialActions/{urn}). This endpoint
+        requires the app's LinkedIn API access to include social actions —
+        most apps that only have basic Sign In + Share on LinkedIn access will
+        get a 403 here. In that case we log it once and return None so the
+        caller leaves existing metrics alone instead of overwriting with zeros.
+        """
+        if not post_urn or not self.access_token:
+            return None
+
+        access_token = self.access_token
+        if "|" in access_token:
+            access_token = access_token.split("|", 1)[1].strip()
+
+        headers = {
+            "Authorization": f"Bearer {access_token}",
+            "LinkedIn-Version": "202606",
+            "X-Restli-Protocol-Version": "2.0.0",
+        }
+
+        try:
+            encoded_urn = quote(post_urn, safe="")
+            url = f"https://api.linkedin.com/rest/socialActions/{encoded_urn}"
+            response = httpx.get(url, headers=headers, timeout=15.0)
+
+            if response.status_code == 403:
+                logger.warning(
+                    f"LinkedIn Social Actions API returned 403 for '{post_urn}'. "
+                    "This app's LinkedIn API access tier likely doesn't include "
+                    "engagement metrics, so real like/comment sync isn't available."
+                )
+                return None
+            if response.status_code == 404:
+                logger.info(f"No social actions found yet for '{post_urn}'.")
+                return None
+
+            response.raise_for_status()
+            data = response.json()
+
+            likes = data.get("likesSummary", {}).get("totalLikes", 0)
+            comments = data.get("commentsSummary", {}).get("aggregatedTotalComments", 0)
+            return {"likes": likes, "comments": comments}
+
+        except Exception as e:
+            logger.warning(f"Failed to fetch LinkedIn engagement metrics for '{post_urn}': {e}")
+            return None
 
 
 def get_linkedin_client(access_token: Optional[str] = None) -> BaseLinkedInClient:

@@ -158,6 +158,10 @@ export const analyticsService = {
     const response = await api.put(`/analytics/${postId}`, metrics);
     return response.data;
   },
+  syncAnalytics: async () => {
+    const response = await api.post("/analytics/sync");
+    return response.data;
+  },
 };
 
 export const adminService = {

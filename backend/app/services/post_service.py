@@ -103,8 +103,9 @@ class PostService:
             # Perform mock or real API call
             urn = client.publish_post(post.content, post.image_url)
 
-            # Mark as POSTED
+            # Mark as POSTED and remember the LinkedIn URN so analytics can be synced later
             post.status = "POSTED"
+            post.linkedin_post_urn = urn
             self.post_repo.update(post)
 
             # Initialize mock analytics metrics immediately upon publish
@@ -131,6 +132,41 @@ class PostService:
             # Notify user of failure
             self.notifier.notify_post_failed(user.email, post.title, post.id, error_msg)
             return False
+
+    def sync_analytics_from_linkedin(self, user_id: int) -> dict:
+        """
+        Refreshes likes/comments for the user's published posts using LinkedIn's
+        Social Actions API. Shares and impressions aren't exposed by that API for
+        personal profile posts, so existing values for those are left untouched.
+        """
+        user = self.user_repo.get_by_id(user_id)
+        if not user or not user.linkedin_token:
+            return {"synced": 0, "unavailable": 0, "available": False}
+
+        client = get_linkedin_client(user.linkedin_token)
+        posts = [
+            p for p in self.post_repo.get_all_by_user(user_id, status="POSTED")
+            if p.linkedin_post_urn
+        ]
+
+        synced = 0
+        unavailable = 0
+        for post in posts:
+            metrics = client.fetch_engagement_metrics(post.linkedin_post_urn)
+            if metrics is None:
+                unavailable += 1
+                continue
+            existing = self.analytics_repo.get_or_create_for_post(post.id)
+            self.analytics_repo.update_metrics(
+                post_id=post.id,
+                likes=metrics["likes"],
+                comments=metrics["comments"],
+                shares=existing.shares,
+                impressions=existing.impressions,
+            )
+            synced += 1
+
+        return {"synced": synced, "unavailable": unavailable, "available": True}
 
     def publish_pending_posts(self) -> int:
         """

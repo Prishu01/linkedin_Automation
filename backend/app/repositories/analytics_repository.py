@@ -34,7 +34,7 @@ class AnalyticsRepository:
                 impressions=impressions
             )
             self.db.add(analytics)
-            self.db.commit()
+            self._commit()
             self.db.refresh(analytics)
         return analytics
 
@@ -51,9 +51,16 @@ class AnalyticsRepository:
         analytics.comments = comments
         analytics.shares = shares
         analytics.impressions = impressions
-        self.db.commit()
+        self._commit()
         self.db.refresh(analytics)
         return analytics
+
+    def _commit(self) -> None:
+        try:
+            self.db.commit()
+        except Exception:
+            self.db.rollback()
+            raise
 
     def get_user_analytics(self, user_id: int) -> List[Analytics]:
         """

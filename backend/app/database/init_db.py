@@ -23,6 +23,17 @@ def init_db():
         from app.core.logger import logger
         logger.error(f"Error checking/migrating users table: {e}")
 
+    # Check and add linkedin_post_urn column if it doesn't exist
+    try:
+        inspector = inspect(engine)
+        columns = [col['name'] for col in inspector.get_columns('posts')]
+        if 'linkedin_post_urn' not in columns:
+            with engine.begin() as conn:
+                conn.execute(text("ALTER TABLE posts ADD COLUMN linkedin_post_urn VARCHAR(255)"))
+    except Exception as e:
+        from app.core.logger import logger
+        logger.error(f"Error checking/migrating posts table: {e}")
+
     # Seed default admin user if none exists
     db = SessionLocal()
     try:
