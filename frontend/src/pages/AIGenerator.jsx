@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { aiService, postService } from "../services/api";
 import {
   Sparkles,
@@ -6,11 +6,53 @@ import {
   Calendar,
   AlertCircle,
   Check,
+  CheckCircle,
   Image as ImageIcon,
   Flame,
   BookOpen,
   Award,
+  X,
+  XCircle,
 } from "lucide-react";
+
+// ── Toast Component (shared style) ──────────────────────────────────────────
+function Toast({ toast, onClose }) {
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(onClose, 4000);
+    return () => clearTimeout(timer);
+  }, [toast, onClose]);
+
+  if (!toast) return null;
+  const isSuccess = toast.type === "success";
+
+  return (
+    <div
+      className={`fixed bottom-6 right-6 z-[9999] flex items-start gap-3 px-5 py-4 rounded-xl shadow-2xl border max-w-sm w-full animate-slide-up transition-all duration-300 ${
+        isSuccess ? "bg-white border-green-200" : "bg-white border-red-200"
+      }`}
+    >
+      <div className={`mt-0.5 flex-shrink-0 h-8 w-8 rounded-full flex items-center justify-center ${
+        isSuccess ? "bg-green-50" : "bg-red-50"
+      }`}>
+        {isSuccess ? (
+          <CheckCircle size={18} className="text-green-600" />
+        ) : (
+          <XCircle size={18} className="text-red-500" />
+        )}
+      </div>
+      <div className="flex-1 min-w-0">
+        <p className={`text-sm font-bold ${isSuccess ? "text-green-800" : "text-red-700"}`}>
+          {toast.title}
+        </p>
+        <p className="text-xs text-gray-500 mt-0.5 leading-relaxed">{toast.message}</p>
+      </div>
+      <button onClick={onClose} className="text-gray-400 hover:text-gray-600 transition-colors mt-0.5 flex-shrink-0">
+        <X size={16} />
+      </button>
+    </div>
+  );
+}
 
 export default function AIGenerator() {
   // Input fields
@@ -36,7 +78,9 @@ export default function AIGenerator() {
   const [scheduleTitle, setScheduleTitle] = useState("");
   const [scheduleTime, setScheduleTime] = useState("");
   const [scheduling, setScheduling] = useState(false);
-  const [scheduleSuccess, setScheduleSuccess] = useState(false);
+  const [toast, setToast] = useState(null);
+
+  const showToast = (type, title, message) => setToast({ type, title, message });
 
   const handleGenerate = async (e) => {
     e.preventDefault();
@@ -107,14 +151,19 @@ export default function AIGenerator() {
         scheduleTime,
         generatedPost.image_url
       );
-      setScheduleSuccess(true);
-      setTimeout(() => {
-        setScheduleModalOpen(false);
-        setScheduleSuccess(false);
-        setScheduleTime("");
-      }, 1500);
+      setScheduleModalOpen(false);
+      setScheduleTime("");
+      showToast(
+        "success",
+        "📅 Post Scheduled!",
+        `"${scheduleTitle}" has been saved and will publish automatically at the scheduled time.`
+      );
     } catch (err) {
-      setError("Failed to schedule post.");
+      showToast(
+        "error",
+        "Scheduling Failed",
+        "Could not schedule the post. Please try again or check your connection."
+      );
       console.error(err);
     } finally {
       setScheduling(false);
@@ -123,6 +172,7 @@ export default function AIGenerator() {
 
   return (
     <div className="space-y-8">
+      <Toast toast={toast} onClose={() => setToast(null)} />
       {/* Page Header */}
       <div>
         <h1 className="text-2xl font-bold text-gray-900 tracking-tight m-0">AI Content Generator</h1>
@@ -133,7 +183,7 @@ export default function AIGenerator() {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Form controls (5 columns on desktop) */}
-        <form onSubmit={handleGenerate} className="lg:col-span-5 bg-white border border-gray-200 rounded-xl p-6 space-y-4 shadow-sm">
+        <form onSubmit={handleGenerate} className="lg:col-span-5 bg-white border border-gray-200 rounded-xl p-6 space-y-4 shadow-sm sticky top-0 self-start">
           <h2 className="text-xs font-bold text-gray-900 mb-4 flex items-center gap-2 uppercase tracking-wider border-b border-gray-100 pb-2">
             <Sparkles size={14} className="text-black" />
             Parameters
@@ -528,64 +578,54 @@ export default function AIGenerator() {
               Schedule this Post
             </h3>
 
-            {scheduleSuccess ? (
-              <div className="text-center py-6 space-y-3">
-                <Check size={24} className="text-green-600 mx-auto" />
-                <h4 className="text-gray-900 font-bold">Successfully Scheduled</h4>
-                <p className="text-xs text-gray-500">
-                  This post has been saved and will publish automatically.
-                </p>
+            <form onSubmit={handleSchedulePost} className="space-y-4">
+              <div className="space-y-1">
+                <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block">
+                  Post Title
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={scheduleTitle}
+                  onChange={(e) => setScheduleTitle(e.target.value)}
+                  className="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-gray-900 text-sm focus:outline-none focus:ring-2 focus:ring-black focus:border-black"
+                />
               </div>
-            ) : (
-              <form onSubmit={handleSchedulePost} className="space-y-4">
-                <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block">
-                    Post Title
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={scheduleTitle}
-                    onChange={(e) => setScheduleTitle(e.target.value)}
-                    className="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-gray-900 text-sm focus:outline-none focus:ring-2 focus:ring-black focus:border-black"
-                  />
-                </div>
 
-                <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block">
-                    Scheduled Date & Time
-                  </label>
-                  <input
-                    type="datetime-local"
-                    required
-                    value={scheduleTime}
-                    onChange={(e) => setScheduleTime(e.target.value)}
-                    className="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-gray-900 text-sm focus:outline-none focus:ring-2 focus:ring-black focus:border-black cursor-pointer"
-                  />
-                </div>
+              <div className="space-y-1">
+                <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block">
+                  Scheduled Date & Time
+                </label>
+                <input
+                  type="datetime-local"
+                  required
+                  value={scheduleTime}
+                  onChange={(e) => setScheduleTime(e.target.value)}
+                  className="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-gray-900 text-sm focus:outline-none focus:ring-2 focus:ring-black focus:border-black cursor-pointer"
+                />
+              </div>
 
-                <div className="flex gap-2 justify-end pt-4 border-t border-gray-100">
-                  <button
-                    type="button"
-                    onClick={() => setScheduleModalOpen(false)}
-                    className="px-4 py-2 border border-gray-200 text-gray-600 hover:bg-gray-50 rounded-lg text-xs font-semibold transition-all"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={scheduling}
-                    className="px-4 py-2 bg-black hover:bg-neutral-850 text-white rounded-lg text-xs font-semibold shadow-sm flex items-center gap-1.5 disabled:opacity-40"
-                  >
-                    {scheduling ? (
-                      <div className="h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                    ) : (
-                      "Save Schedule"
-                    )}
-                  </button>
-                </div>
-              </form>
-            )}
+              <div className="flex gap-2 justify-end pt-4 border-t border-gray-100">
+                <button
+                  type="button"
+                  onClick={() => setScheduleModalOpen(false)}
+                  className="px-4 py-2 border border-gray-200 text-gray-600 hover:bg-gray-50 rounded-lg text-xs font-semibold transition-all"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={scheduling}
+                  className="px-4 py-2 bg-black hover:bg-neutral-850 text-white rounded-lg text-xs font-semibold shadow-sm flex items-center gap-1.5 disabled:opacity-40"
+                >
+                  {scheduling ? (
+                    <div className="h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  ) : (
+                    "Save Schedule"
+                  )}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

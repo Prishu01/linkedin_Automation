@@ -13,11 +13,60 @@ import {
   X,
 } from "lucide-react";
 
+// ── Toast Component ──────────────────────────────────────────────────────────
+function Toast({ toast, onClose }) {
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(onClose, 4000);
+    return () => clearTimeout(timer);
+  }, [toast, onClose]);
+
+  if (!toast) return null;
+
+  const isSuccess = toast.type === "success";
+
+  return (
+    <div
+      className={`fixed bottom-6 right-6 z-[9999] flex items-start gap-3 px-5 py-4 rounded-xl shadow-2xl border max-w-sm w-full animate-slide-up transition-all duration-300 ${
+        isSuccess
+          ? "bg-white border-green-200"
+          : "bg-white border-red-200"
+      }`}
+    >
+      <div
+        className={`mt-0.5 flex-shrink-0 h-8 w-8 rounded-full flex items-center justify-center ${
+          isSuccess ? "bg-green-50" : "bg-red-50"
+        }`}
+      >
+        {isSuccess ? (
+          <CheckCircle size={18} className="text-green-600" />
+        ) : (
+          <XCircle size={18} className="text-red-500" />
+        )}
+      </div>
+      <div className="flex-1 min-w-0">
+        <p className={`text-sm font-bold ${isSuccess ? "text-green-800" : "text-red-700"}`}>
+          {toast.title}
+        </p>
+        <p className="text-xs text-gray-500 mt-0.5 leading-relaxed">{toast.message}</p>
+      </div>
+      <button
+        onClick={onClose}
+        className="text-gray-400 hover:text-gray-600 transition-colors mt-0.5 flex-shrink-0"
+      >
+        <X size={16} />
+      </button>
+    </div>
+  );
+}
+
 export default function ScheduledPosts() {
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [filter, setFilter] = useState("all");
+  const [publishing, setPublishing] = useState(null); // track which post is being published
+  const [toast, setToast] = useState(null);
 
   // Edit Modal States
   const [editModalOpen, setEditModalOpen] = useState(false);
@@ -26,6 +75,10 @@ export default function ScheduledPosts() {
   const [editContent, setEditContent] = useState("");
   const [editTime, setEditTime] = useState("");
   const [updating, setUpdating] = useState(false);
+
+  const showToast = (type, title, message) => {
+    setToast({ type, title, message });
+  };
 
   const fetchPosts = useCallback(async () => {
     setLoading(true);
@@ -57,13 +110,24 @@ export default function ScheduledPosts() {
   };
 
   const handleManualPublish = async (id) => {
+    setPublishing(id);
     try {
       await postService.publishPost(id);
-      alert("Manual publish successful!");
+      showToast(
+        "success",
+        "🎉 Post Published Successfully!",
+        "Your post has been sent to LinkedIn and is now live on your profile."
+      );
       fetchPosts();
     } catch (err) {
-      alert("Failed to publish post manually. See logs.");
+      showToast(
+        "error",
+        "Publish Failed",
+        "Something went wrong while publishing. Please check your LinkedIn connection and try again."
+      );
       console.error(err);
+    } finally {
+      setPublishing(null);
     }
   };
 
@@ -129,6 +193,7 @@ export default function ScheduledPosts() {
 
   return (
     <div className="space-y-8">
+      <Toast toast={toast} onClose={() => setToast(null)} />
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
@@ -244,10 +309,15 @@ export default function ScheduledPosts() {
                   {post.status.toUpperCase() !== "POSTED" && (
                     <button
                       onClick={() => handleManualPublish(post.id)}
-                      className="flex-1 md:w-32 flex items-center justify-center gap-1.5 px-3 py-1.5 bg-black text-white text-xs font-semibold rounded-lg hover:bg-neutral-850 transition-all"
+                      disabled={publishing === post.id}
+                      className="flex-1 md:w-32 flex items-center justify-center gap-1.5 px-3 py-1.5 bg-black text-white text-xs font-semibold rounded-lg hover:bg-neutral-850 transition-all disabled:opacity-60"
                     >
-                      <Send size={12} />
-                      Publish Now
+                      {publishing === post.id ? (
+                        <div className="h-3 w-3 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                      ) : (
+                        <Send size={12} />
+                      )}
+                      {publishing === post.id ? "Publishing..." : "Publish Now"}
                     </button>
                   )}
 

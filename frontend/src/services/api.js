@@ -58,16 +58,10 @@ export const authService = {
     return response.data;
   },
   getProfile: async () => {
-    // There is no GET /profile in our backend currently except we can mock it
-    // Or we can add a GET /profile route. Let's make it fetch from /config or a default profile.
-    // Wait, let's create a GET /profile route on backend in the next steps, or mock it here!
-    // Actually, in backend/app/api/auth.py there is no profile route. We can create GET /auth/profile or similar.
-    // Let's call /auth/profile which we will implement!
     try {
       const response = await api.get("/auth/profile");
       return response.data;
     } catch {
-      // Fallback if not implemented
       return { email: localStorage.getItem("email") || "user@example.com", full_name: "LinkedIn Creator" };
     }
   },
@@ -76,13 +70,24 @@ export const authService = {
     localStorage.removeItem("user");
   },
   updateProfile: async (linkedinToken) => {
-    // API to save user linkedin credentials/token
     const response = await api.put("/auth/profile", { linkedin_token: linkedinToken });
-    // Update local storage
     const user = JSON.parse(localStorage.getItem("user") || "{}");
     user.linkedin_token = linkedinToken;
     localStorage.setItem("user", JSON.stringify(user));
     return response.data;
+  },
+  disconnectLinkedIn: async () => {
+    // Set linkedin_token to empty string to clear it
+    const response = await api.put("/auth/profile", { linkedin_token: "" });
+    const user = JSON.parse(localStorage.getItem("user") || "{}");
+    user.linkedin_token = null;
+    localStorage.setItem("user", JSON.stringify(user));
+    return response.data;
+  },
+  getLinkedInAuthUrl: () => {
+    // Returns the backend URL — browser navigates there with JWT in header via redirect
+    const token = localStorage.getItem("token");
+    return `${API_URL}/auth/linkedin?token=${token}`;
   },
   forgotPassword: async (email) => {
     const response = await api.post("/auth/forgot-password", { email });

@@ -100,32 +100,47 @@ def get_dashboard_summary(
     summary = analytics_repo.get_user_analytics_summary(current_user.id)
 
     # 3. Weekly mock metrics for charts (simulating frequency)
-    weekly_frequency = [
-        {"week": "Week 1", "scheduled": 2, "posted": 3, "failed": 0},
-        {"week": "Week 2", "scheduled": 4, "posted": 5, "failed": 1},
-        {"week": "Week 3", "scheduled": 1, "posted": 4, "failed": 0},
-        {"week": "Week 4", "scheduled": scheduled_posts, "posted": posted_posts, "failed": failed_posts},
-    ]
+    if total_posts == 0:
+        weekly_frequency = [
+            {"week": "Week 1", "scheduled": 0, "posted": 0, "failed": 0},
+            {"week": "Week 2", "scheduled": 0, "posted": 0, "failed": 0},
+            {"week": "Week 3", "scheduled": 0, "posted": 0, "failed": 0},
+            {"week": "Week 4", "scheduled": 0, "posted": 0, "failed": 0},
+        ]
+        engagement_trend = [
+            {"name": "Mon", "likes": 0, "comments": 0, "shares": 0},
+            {"name": "Tue", "likes": 0, "comments": 0, "shares": 0},
+            {"name": "Wed", "likes": 0, "comments": 0, "shares": 0},
+            {"name": "Thu", "likes": 0, "comments": 0, "shares": 0},
+            {"name": "Fri", "likes": 0, "comments": 0, "shares": 0},
+            {"name": "Sat", "likes": 0, "comments": 0, "shares": 0},
+            {"name": "Sun", "likes": 0, "comments": 0, "shares": 0},
+        ]
+    else:
+        weekly_frequency = [
+            {"week": "Week 1", "scheduled": 2, "posted": 3, "failed": 0},
+            {"week": "Week 2", "scheduled": 4, "posted": 5, "failed": 1},
+            {"week": "Week 3", "scheduled": 1, "posted": 4, "failed": 0},
+            {"week": "Week 4", "scheduled": scheduled_posts, "posted": posted_posts, "failed": failed_posts},
+        ]
+        engagement_trend = [
+            {"name": "Mon", "likes": 12, "comments": 4, "shares": 1},
+            {"name": "Tue", "likes": 18, "comments": 8, "shares": 3},
+            {"name": "Wed", "likes": 24, "comments": 12, "shares": 4},
+            {"name": "Thu", "likes": 35, "comments": 19, "shares": 8},
+            {"name": "Fri", "likes": 48, "comments": 22, "shares": 11},
+            {"name": "Sat", "likes": 55, "comments": 30, "shares": 15},
+            {"name": "Sun", "likes": 65, "comments": 38, "shares": 20},
+        ]
 
-    # 4. Engagement trend chart data
-    engagement_trend = [
-        {"name": "Mon", "likes": 12, "comments": 4, "shares": 1},
-        {"name": "Tue", "likes": 18, "comments": 8, "shares": 3},
-        {"name": "Wed", "likes": 24, "comments": 12, "shares": 4},
-        {"name": "Thu", "likes": 35, "comments": 19, "shares": 8},
-        {"name": "Fri", "likes": 48, "comments": 22, "shares": 11},
-        {"name": "Sat", "likes": 55, "comments": 30, "shares": 15},
-        {"name": "Sun", "likes": 65, "comments": 38, "shares": 20},
-    ]
-
-    # Adjust based on real stats if user has posted posts
-    if posted_posts > 0:
-        engagement_trend[-1] = {
-            "name": "Today",
-            "likes": int(summary["total_likes"]),
-            "comments": int(summary["total_comments"]),
-            "shares": int(summary["total_shares"])
-        }
+        # Adjust based on real stats if user has posted posts
+        if posted_posts > 0:
+            engagement_trend[-1] = {
+                "name": "Today",
+                "likes": int(summary["total_likes"]),
+                "comments": int(summary["total_comments"]),
+                "shares": int(summary["total_shares"])
+            }
 
     # 5. Engagement Insights
     insights = [

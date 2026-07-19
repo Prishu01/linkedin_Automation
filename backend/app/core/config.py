@@ -32,6 +32,8 @@ class Settings(BaseSettings):
     smtp_password: str = ""     # Gmail App Password (16-char, no spaces)
     smtp_from_name: str = "LinkAuto AI"
 
+    frontend_url: str = "http://localhost:5173"  # Frontend URL for OAuth redirects
+
 
 
 

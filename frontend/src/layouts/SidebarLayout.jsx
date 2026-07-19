@@ -77,7 +77,7 @@ export const SidebarLayout = ({ children }) => {
   );
 
   return (
-    <div className="flex min-h-screen bg-linkedin-bg text-linkedin-text-primary font-sans">
+    <div className="flex h-screen overflow-hidden bg-linkedin-bg text-linkedin-text-primary font-sans">
       
       {/* ================= DESKTOP SIDEBAR ================= */}
       <aside className="hidden md:flex flex-col w-64 bg-linkedin-blue border-r border-white/10 h-screen sticky top-0 shadow-sm z-10">
@@ -129,7 +129,7 @@ export const SidebarLayout = ({ children }) => {
       </aside>
 
       {/* ================= MOBILE LAYOUT ================= */}
-      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+      <div className="flex-1 flex flex-col min-w-0 overflow-hidden h-screen">
         
         {/* Mobile Header */}
         <header className="md:hidden h-16 flex items-center justify-between px-4 bg-linkedin-card border-b border-linkedin-border-light sticky top-0 z-30 shadow-sm">
@@ -209,7 +209,7 @@ export const SidebarLayout = ({ children }) => {
         </aside>
 
         {/* ================= MAIN CONTENT ================= */}
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 min-h-0">
           <div className="max-w-6xl mx-auto w-full">
             {children}
           </div>

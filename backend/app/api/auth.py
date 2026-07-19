@@ -2,7 +2,10 @@ from datetime import datetime, timedelta, UTC
 import smtplib
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
+from urllib.parse import urlencode
+import httpx
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 from jose import jwt, JWTError
 
@@ -18,6 +21,148 @@ router = APIRouter(
     prefix="/auth",
     tags=["Authentication"]
 )
+
+LINKEDIN_AUTH_URL = "https://www.linkedin.com/oauth/v2/authorization"
+LINKEDIN_TOKEN_URL = "https://www.linkedin.com/oauth/v2/accessToken"
+LINKEDIN_SCOPES = "openid profile email w_member_social"
+
+
+@router.get("/linkedin")
+def linkedin_oauth_start(
+    jwt: str = None,
+    db: Session = Depends(get_db)
+):
+    """
+    Initiate LinkedIn OAuth flow. Accepts the user's JWT as a query param (because
+    browser navigation can't set Authorization headers). Encodes user_id in a JWT
+    state param so the callback knows which user to link the token to.
+    """
+    if not settings.linkedin_client_id:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="LinkedIn OAuth is not configured. Set LINKEDIN_CLIENT_ID and LINKEDIN_CLIENT_SECRET in .env"
+        )
+
+    if not jwt:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication token required"
+        )
+
+    # Manually decode the app JWT to identify the user (same logic as get_current_user)
+    try:
+        from jose import jwt as jose_jwt, JWTError as JoseJWTError
+        payload = jose_jwt.decode(jwt, settings.secret_key, algorithms=[settings.algorithm])
+        email: str = payload.get("sub")
+        if not email:
+            raise ValueError("No email in token")
+    except Exception:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or expired token"
+        )
+
+    from app.repositories.user_repository import UserRepository
+    user = UserRepository(db).get_by_email(email)
+    if not user:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+
+    # Encode user_id in state JWT (10-min expiry)
+    state_payload = {
+        "user_id": user.id,
+        "purpose": "linkedin-oauth",
+        "exp": datetime.now(UTC) + timedelta(minutes=10)
+    }
+    from jose import jwt as jose_jwt2
+    state_token = jose_jwt2.encode(state_payload, settings.secret_key, algorithm=settings.algorithm)
+
+    callback_uri = f"{settings.public_base_url}/auth/linkedin/callback"
+
+    params = {
+        "response_type": "code",
+        "client_id": settings.linkedin_client_id,
+        "redirect_uri": callback_uri,
+        "state": state_token,
+        "scope": LINKEDIN_SCOPES,
+    }
+
+    auth_url = f"{LINKEDIN_AUTH_URL}?{urlencode(params)}"
+    logger.info(f"Redirecting user {user.id} to LinkedIn OAuth")
+    return RedirectResponse(url=auth_url)
+
+
+
+@router.get("/linkedin/callback")
+def linkedin_oauth_callback(
+    code: str = None,
+    state: str = None,
+    error: str = None,
+    error_description: str = None,
+    db: Session = Depends(get_db)
+):
+    """
+    LinkedIn redirects here after user approves. Exchanges code for access token,
+    saves it to the user's account, then redirects back to the frontend Settings page.
+    """
+    frontend_settings_url = f"{settings.frontend_url}/settings"
+
+    # Handle user denial or LinkedIn error
+    if error:
+        logger.warning(f"LinkedIn OAuth error: {error} — {error_description}")
+        return RedirectResponse(url=f"{frontend_settings_url}?linkedin=error&reason={error}")
+
+    if not code or not state:
+        return RedirectResponse(url=f"{frontend_settings_url}?linkedin=error&reason=missing_params")
+
+    # Verify state JWT and extract user_id
+    try:
+        payload = jwt.decode(state, settings.secret_key, algorithms=[settings.algorithm])
+        user_id = payload.get("user_id")
+        purpose = payload.get("purpose")
+        if not user_id or purpose != "linkedin-oauth":
+            raise JWTError("Invalid state token")
+    except JWTError as e:
+        logger.error(f"LinkedIn OAuth state validation failed: {e}")
+        return RedirectResponse(url=f"{frontend_settings_url}?linkedin=error&reason=invalid_state")
+
+    # Find the user in DB
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        return RedirectResponse(url=f"{frontend_settings_url}?linkedin=error&reason=user_not_found")
+
+    # Exchange authorization code for access token
+    callback_uri = f"{settings.public_base_url}/auth/linkedin/callback"
+    try:
+        token_response = httpx.post(
+            LINKEDIN_TOKEN_URL,
+            data={
+                "grant_type": "authorization_code",
+                "code": code,
+                "redirect_uri": callback_uri,
+                "client_id": settings.linkedin_client_id,
+                "client_secret": settings.linkedin_client_secret,
+            },
+            headers={"Content-Type": "application/x-www-form-urlencoded"},
+            timeout=15.0
+        )
+        token_response.raise_for_status()
+        token_data = token_response.json()
+        access_token = token_data.get("access_token")
+
+        if not access_token:
+            raise ValueError("No access_token in LinkedIn response")
+
+    except Exception as e:
+        logger.error(f"LinkedIn token exchange failed for user {user_id}: {e}")
+        return RedirectResponse(url=f"{frontend_settings_url}?linkedin=error&reason=token_exchange_failed")
+
+    # Save token to user record
+    user.linkedin_token = access_token
+    db.commit()
+    logger.info(f"LinkedIn OAuth token saved for user {user_id} ({user.email})")
+
+    return RedirectResponse(url=f"{frontend_settings_url}?linkedin=connected")
+
 
 
 @router.post("/register")
